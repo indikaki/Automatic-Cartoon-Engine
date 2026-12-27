@@ -1,0 +1,43 @@
+"""Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
+import json, pathlib, subprocess, tempfile, sys, math
+ROOT=pathlib.Path(__file__).resolve().parent
+def number(v,lo,hi):
+    if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Invalid numeric parameter")
+    return str(float(v))
+def render(script,out):
+    scenes=script["scenes"]
+    if not isinstance(scenes,list) or not scenes: raise ValueError("scenes must be a nonempty list")
+    original=(ROOT/"lake.cpp").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp=pathlib.Path(tmp)
+        clips=[]
+        for i,scene in enumerate(scenes):
+            if scene.get("background","lotus_lake")!="lotus_lake": raise ValueError("Unsupported background")
+            duration=float(number(scene["duration"],1,120))
+            source=original.replace("i<300","i<"+str(round(duration*30)))
+            if "actors" in scene:
+                source=source.replace("for(int j=0;j<2;j++){D v=t-.32-.89*j;bird(-145+215*v,157+55*sin(v*1.12)+j*47+12*sin(v*3),j?.77:1.03,v+j*.3,j);}","")
+                source=source.replace("jump(t-1.85,295,516,.84);jump(t-5.68,524,578,1.16);","")
+                birds=[]; fish=[]
+                for a in scene["actors"]:
+                    x=number(a["x"],-200,1480); y=number(a["y"],0,720); s=number(a.get("scale",1),.1,3)
+                    start=number(a.get("start",0),0,duration)
+                    if a["type"]=="bird" and a.get("action","fly")=="fly":
+                        speed=number(a.get("speed",100),-500,500)
+                        birds.append(f"if(t>={start}) bird({x}+{speed}*(t-{start}),{y}+12*sin(3*(t-{start})),{s},t-{start},{str(bool(a.get('pink',False))).lower()});")
+                    elif a["type"]=="fish" and a.get("action","jump")=="jump":
+                        fish.append(f"jump(t-{start},{x},{y},{s});")
+                    else: raise ValueError("Unsupported actor or action")
+                source=source.replace("cairo_surface_flush(surf);auto data=", "".join(birds)+"cairo_surface_flush(surf);auto data=")
+                source=source.replace("lotus(244,563", "".join(fish)+"lotus(244,563")
+            cpp=tmp/"scene.cpp"; cpp.write_text(source)
+            exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
+            subprocess.run(["g++","-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
+            with subprocess.Popen([str(exe)],stdout=subprocess.PIPE) as p:
+                subprocess.run(["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","bgra","-s","1920x1080","-r","30","-i","pipe:0","-c:v","libx264","-pix_fmt","yuv420p","-crf","17",str(clip)],stdin=p.stdout,check=True)
+                if p.wait(): raise RuntimeError("Renderer failed")
+            clips.append(clip)
+        manifest=tmp/"clips.txt"; manifest.write_text("".join("file '"+str(p)+"'\n" for p in clips))
+        subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy","-movflags","faststart",str(out)],check=True)
+if __name__=="__main__":
+    render(json.loads(pathlib.Path(sys.argv[1]).read_text()),pathlib.Path(sys.argv[2]).resolve())
