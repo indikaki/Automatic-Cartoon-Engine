@@ -18,8 +18,9 @@ void forest_background(D t,int mode){
  if(mode==2){grad(530,150,0x8e6945,0x47372b);oval(660,600,255,105);for(int j=0;j<12;j++)oval(480+j*30,590+20*sin(j+t),24,3,0xa17b50);}
  for(int j=0;j<100;j++){D x=fmod(j*137.5,1280.),y=500+fmod(j*71.,220.);if(x>350&&x<950)continue;push(x,y,.2*sin(t+j));M(-3,0);B(-15,-20,-9,-32,0,-43);B(8,-25,8,-12,3,0);fill(0x326e38);pop();}
 }
-void forest_animal(int kind,D x,D y,D s,D t,D mouth){
+void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  if(kind==3){bird(x,y,s,t,false);return;}
+ if(action==1)y-=24*abs(sin(t*4));
  push(x,y,0,s);
  int fur[]={0x966044,0xc9b8a4,0xdca04d,0,0xb77a48};
  int k=fur[kind];
@@ -34,6 +35,13 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth){
  if(kind==4){for(int j:{-1,1}){push(j*25,-185,j*.3);oval(0,-15,9,25,0x70482e);pop();}}
  for(int j:{-1,1}){D blink=1-.93*pow(max(0.,cos(t*2.4)),100);push(j*20,-153);cairo_scale(c,1,blink);oval(0,0,12,15,0xfff9e9);oval(3,1,8,11,0x292b27);oval(5,-4,3,3,0xffffff);pop();}
  oval(0,-127,30,19,0xf8dfbc);oval(0,-136,12,7,0x49342d);oval(0,-116,12,2+8*mouth,0x673c35);
- for(int j:{-1,1}){push(j*46,-91,j*(.2+.12*sin(t*3)));grad(-12,65,k,0x76503b);oval(0,22,15,37);pop();}
+ for(int j:{-1,1}){push(j*46,-91,j*(action==2?(.95+.3*sin(t*7)):action==3?(.8+.18*sin(t*12)):(.2+.12*sin(t*3))));grad(-12,65,k,0x76503b);oval(0,22,15,37);pop();}
  pop();
+}
+
+void forest_props(int mode,D t,D u){
+ if(mode==0){for(int j=0;j<8;j++){D x=100+j*145+25*sin(t+j),y=340+50*sin(t*2+j);push(x,y);for(int k:{-1,1})oval(k*9,0,8+4*abs(sin(t*15)),12,j%2?0xffb83d:0xf68bba,k*.4);oval(0,0,2,9,0x503831);pop();}}
+ if(mode==1){push(470,350);for(int j=0;j<5;j++)oval(0,j*12,32-3*abs(j-2),12,0xdba64b);oval(0,35,8,5,0x51321d);pop();}
+ if(mode==2){col(0x765332);cairo_set_line_width(c,12);M(250,540);B(370,530,520,560,690-180*u,550-100*u);cairo_stroke(c);col(0xc7a36a);cairo_set_line_width(c,3);M(250,537);B(370,527,520,557,690-180*u,547-100*u);cairo_stroke(c);}
+ if(mode==3){oval(640,665,130,24,0x9a7144);for(int j=0;j<12;j++)oval(550+j*16,650+7*sin(j),12,13,j%2?0xe6aa32:0xc74b39);}
 }
