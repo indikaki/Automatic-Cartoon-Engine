@@ -27,14 +27,16 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  col(0x263e30,.25);oval(0,4,66,12);
  D gait=sin(t*5)*4;
  for(int j:{-1,1}){grad(-65,65,k,0x594331);oval(j*27,-29+gait*j,19,35);oval(j*28,0,23,10,k);}
- grad(-130,115,k,0x70503c);oval(0,-75,54,66);oval(0,-68,34,43,0xf2d4a1);
+ grad(-130,115,k,0x70503c);M(-39,-119);B(-72,-91,-60,-31,-35,-15);B(-10,1,32,-7,47,-31);B(68,-67,58,-111,32,-122);B(12,-135,-19,-135,-39,-119);cairo_fill(c);oval(0,-68,34,43,0xf2d4a1);
  if(kind==2){for(int j=0;j<15;j++){D a=j*tau/15;oval(51*cos(a),-145+51*sin(a),30,25,0x99552d,a);}}
  if(kind==1){for(int j:{-1,1}){push(j*25,-172,j*.18);grad(-65,80,0xf4e3d4,k);oval(0,-36,17,49);oval(0,-38,8,34,0xe8a4aa);pop();}}
  else {for(int j:{-1,1}){oval(j*38,-178,22,25,k);oval(j*38,-178,12,14,0xd8a28b);}}
- grad(-192,100,0xf3d5a4,k);oval(0,-145,52,48);
+ grad(-192,100,0xf3d5a4,k);M(-44,-171);B(-66,-147,-47,-112,-23,-102);B(0,-92,32,-103,46,-124);B(66,-156,42,-189,12,-194);B(-14,-199,-34,-187,-44,-171);cairo_fill(c);
+ for(int j=0;j<12;j++){D a=j*.53;col(0xffe1b4,.16);oval(36*cos(a),-145+35*sin(a),6,2,-1,a);}
+ col(0xffffff,.15);oval(-19,-174,20,8,-1,-.35);
  if(kind==4){for(int j:{-1,1}){push(j*25,-185,j*.3);oval(0,-15,9,25,0x70482e);pop();}}
  for(int j:{-1,1}){D blink=1-.93*pow(max(0.,cos(t*2.4)),100);push(j*20,-153);cairo_scale(c,1,blink);oval(0,0,12,15,0xfff9e9);oval(3,1,8,11,0x292b27);oval(5,-4,3,3,0xffffff);pop();}
- oval(0,-127,30,19,0xf8dfbc);oval(0,-136,12,7,0x49342d);oval(0,-116,12,2+8*mouth,0x673c35);
+ grad(-144,35,0xffedce,0xc99d72);oval(0,-127,30,19);oval(0,-136,12,7,0x49342d);oval(0,-116,12,2+8*mouth,0x673c35);
  for(int j:{-1,1}){push(j*46,-91,j*(action==2?(.95+.3*sin(t*7)):action==3?(.8+.18*sin(t*12)):(.2+.12*sin(t*3))));grad(-12,65,k,0x76503b);oval(0,22,15,37);pop();}
  pop();
 }
