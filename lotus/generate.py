@@ -15,7 +15,7 @@ def render(script,out):
         clips=[]
         for i,scene in enumerate(scenes):
             background=scene.get("background","lotus_lake")
-            modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3}
+            modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3,"village":4,"city":5,"park":6}
             if background!="lotus_lake" and background not in modes: raise ValueError("Unsupported background")
             speech, seconds, cues=audio(scene,tmp,i)
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
@@ -39,19 +39,19 @@ def render(script,out):
             if background in modes:
                 mode=modes[background]
                 prefix=original.split("int main(){")[0]+(ROOT/"forest.hpp").read_text()
-                cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4}
+                cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4,"human":5,"car":6}
                 actors=[]
                 for a in scene.get("actors",[]):
                     kind=cast[a["type"]]
                     x=number(a["x"],-200,1480); y=number(a["y"],0,720); scale=number(a.get("scale",1),.1,3)
                     dx=number(a.get("dx",0),-1000,1000); dy=number(a.get("dy",0),-720,720)
-                    action={"idle":0,"hop":1,"pull":2,"clap":3}[a.get("action","idle")]
+                    action={"idle":0,"hop":1,"pull":2,"clap":3,"walk":4,"drive":4}[a.get("action","idle")]
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
                     mouth=f"(({active})?abs(sin(t*19)):0)"
                     travel=max(0.5,math.hypot(float(dx),float(dy))/(215 if kind==3 else 110))
                     progress=f"min(1.,t/{travel})"
-                    actors.append(f"forest_animal({kind},{x}+{dx}*{progress},{y}+{dy}*{progress},{scale},t,{mouth},{action});")
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});forest_background(t,{mode});forest_props({mode},t,u);"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    actors.append(f"world_actor({kind},{x}+{dx}*{progress},{y}+{dy}*{progress},{scale},t,{mouth},{action});")
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});world_background(t,{mode});forest_props({mode},t,u);"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
             exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
             subprocess.run(["g++","-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
