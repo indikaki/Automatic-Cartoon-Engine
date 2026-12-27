@@ -13,12 +13,14 @@ def render(script,out):
         tmp=pathlib.Path(tmp)
         clips=[]
         for i,scene in enumerate(scenes):
-            if scene.get("background","lotus_lake")!="lotus_lake": raise ValueError("Unsupported background")
+            background=scene.get("background","lotus_lake")
+            modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3}
+            if background!="lotus_lake" and background not in modes: raise ValueError("Unsupported background")
             speech, seconds=audio(scene,tmp,i)
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
             if duration>120: raise ValueError("Scene exceeds 120 seconds")
             source=original.replace("i<300","i<"+str(round(duration*30)))
-            if "actors" in scene:
+            if background=="lotus_lake" and "actors" in scene:
                 source=source.replace("for(int j=0;j<2;j++){D v=t-.32-.89*j;bird(-145+215*v,157+55*sin(v*1.12)+j*47+12*sin(v*3),j?.77:1.03,v+j*.3,j);}","")
                 source=source.replace("jump(t-1.85,295,516,.84);jump(t-5.68,524,578,1.16);","")
                 birds=[]; fish=[]
@@ -33,6 +35,17 @@ def render(script,out):
                     else: raise ValueError("Unsupported actor or action")
                 source=source.replace("cairo_surface_flush(surf);auto data=", "".join(birds)+"cairo_surface_flush(surf);auto data=")
                 source=source.replace("lotus(244,563", "".join(fish)+"lotus(244,563")
+            if background in modes:
+                mode=modes[background]
+                prefix=original.split("int main(){")[0]+(ROOT/"forest.hpp").read_text()
+                cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4}
+                actors=[]
+                for a in scene.get("actors",[]):
+                    kind=cast[a["type"]]
+                    x=number(a["x"],-200,1480); y=number(a["y"],0,720); scale=number(a.get("scale",1),.1,3)
+                    dx=number(a.get("dx",0),-1000,1000); dy=number(a.get("dy",0),-720,720)
+                    actors.append(f"forest_animal({kind},{x}+{dx}*u,{y}+{dy}*u,{scale},t,0);")
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});forest_background(t,{mode});"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
             exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
             subprocess.run(["g++","-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
