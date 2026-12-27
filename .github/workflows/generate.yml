@@ -1,0 +1,36 @@
+name: Original Lotus Script Generator
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 'JSON scene script (lotus_lake, bird/fly, fish/jump)'
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths: ['lotus/script.json']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y g++ libcairo2 ffmpeg
+      - name: Read script
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          if [ -n "$SCRIPT" ]; then
+            printf '%s' "$SCRIPT" > /tmp/script.json
+          else
+            cp lotus/script.json /tmp/script.json
+          fi
+      - run: python3 lotus/generate.py /tmp/script.json output.mp4
+      - run: ffmpeg -v error -xerror -i output.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Script-Video
+          path: output.mp4
+          if-no-files-found: error
