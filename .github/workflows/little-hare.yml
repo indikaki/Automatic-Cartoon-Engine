@@ -1,6 +1,11 @@
 name: Little Hare Sinhala Cartoon
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/little-hare.yml'
+      - 'cartoon/**'
 permissions:
   contents: read
 jobs:
