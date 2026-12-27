@@ -47,3 +47,30 @@ void forest_props(int mode,D t,D u){
  if(mode==2){col(0x765332);cairo_set_line_width(c,12);M(250,540);B(370,530,520,560,690-180*u,550-100*u);cairo_stroke(c);col(0xc7a36a);cairo_set_line_width(c,3);M(250,537);B(370,527,520,557,690-180*u,547-100*u);cairo_stroke(c);}
  if(mode==3){oval(640,665,130,24,0x9a7144);for(int j=0;j<12;j++)oval(550+j*16,650+7*sin(j),12,13,j%2?0xe6aa32:0xc74b39);}
 }
+
+void world_background(D t,int mode){
+ if(mode<4){forest_background(t,mode);return;}
+ grad(0,720,0x8bcbe8,0xffe9ba);cairo_paint(c);
+ oval(1050,95,55,55,0xffefb0);
+ grad(410,310,0x8eae72,0x496c45);cairo_rectangle(c,0,410,1280,310);cairo_fill(c);
+ if(mode==4||mode==5){
+ for(int j=0;j<7;j++){D x=j*205-35,y=390-35*(j%3);push(x,y);grad(-190,190,0xf4d5aa,0xb28c70);cairo_rectangle(c,0,-180,160,180);cairo_fill(c);M(-15,-180);L(80,-250);L(175,-180);fill(0x914b43);for(int k=0;k<2;k++){cairo_rectangle(c,20+k*80,-140,40,55);fill(0x527c91);}cairo_rectangle(c,65,-70,35,70);fill(0x75543f);pop();}
+ grad(490,230,0x777c80,0x454b50);cairo_rectangle(c,0,490,1280,230);cairo_fill(c);for(int j=0;j<12;j++){cairo_rectangle(c,j*120,600,65,5);fill(0xf5e6bc);}
+ }else{for(int j=0;j<10;j++)forest_tree(j*150,490,.7,t);grad(470,250,0x9bc76c,0x4e7c3c);cairo_rectangle(c,0,490,1280,230);cairo_fill(c);}
+}
+void world_actor(int kind,D x,D y,D s,D t,D mouth,int action){
+ if(kind<5){forest_animal(kind,x,y,s,t,mouth,action);return;}
+ push(x,y,0,s);col(0x263e30,.25);oval(0,4,75,12);
+ if(kind==5){
+ for(int j:{-1,1}){push(j*19,-62,j*.28*sin(t*6)*(action==4));grad(0,65,0x526d94,0x263b60);oval(0,30,14,38);oval(8,64,21,9,0x44362e);pop();}
+ grad(-150,100,0x79b9c7,0x346b83);M(-35,-145);B(-48,-120,-35,-80,-29,-62);L(29,-62);B(35,-90,48,-120,35,-145);fill(0x568ea6);
+ for(int j:{-1,1}){push(j*35,-135,j*(.25+.35*sin(t*6)*(action==4)));grad(0,75,0xf3c9a3,0xb77b5d);oval(0,28,11,34);pop();}
+ grad(-220,90,0xffdfb9,0xc58a67);oval(0,-180,39,45);M(-38,-180);B(-55,-240,45,-244,40,-177);B(20,-211,-10,-205,-38,-180);fill(0x49382e);
+ for(int j:{-1,1}){oval(j*14,-181,8,10,0xfff9ec);oval(j*14+2,-181,4,6,0x302c28);}oval(0,-159,10,2+6*mouth,0x884b45);
+ }else{
+ grad(-100,100,0xe9a357,0x9c3e32);M(-105,-15);L(-105,-55);L(-55,-67);L(-25,-108);L(48,-108);L(78,-65);L(108,-50);L(108,-15);cairo_fill(c);
+ M(-45,-67);L(-19,-98);L(15,-98);L(15,-67);fill(0xb9e2ed);M(23,-98);L(43,-98);L(65,-67);L(23,-67);fill(0x9fc8dc);
+ for(int j:{-1,1}){push(j*65,-13,t*5);oval(0,0,25,25,0x30343a);oval(0,0,13,13,0xaeb9bc);oval(0,0,3,11,0x5a646c);pop();}
+ }
+ pop();
+}
