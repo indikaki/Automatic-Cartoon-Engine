@@ -53,27 +53,17 @@ jobs:
           if [ -n "$SCRIPT" ]; then
             printf '%s' "$SCRIPT" > /tmp/script.json
           else
-            story=$(git diff --name-only HEAD^ HEAD -- lotus/stories/ | grep '\.json
+            story=$(git diff --name-only HEAD^ HEAD -- lotus/stories/ | grep '[.]json$' | tail -n 1 || true)
+            if [ -z "$story" ] || [ ! -f "$story" ]; then story=lotus/stories/forest-friends.json; fi
+            cp "$story" /tmp/script.json
           fi
-      - name: Validate planner and Python modules
+      - name: Validate planner
         run: |
           python3 -m py_compile lotus/generate.py lotus/voice.py lotus/plan.py
           python3 -c 'import sys,json; sys.path.insert(0,"lotus"); from plan import plan; plan(json.load(open("/tmp/script.json")))'
       - run: python3 lotus/generate.py /tmp/script.json output.mp4
       - run: ffmpeg -v error -xerror -i output.mp4 -f null -
-      - name: Verify video streams
-        run: ffprobe -v error -show_streams -show_format output.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Script-Video
-          path: output.mp4
-          if-no-files-found: error
- | tail -n 1 || true)
-            if [ -z "$story" ] || [ ! -f "$story" ]; then story=lotus/stories/forest-friends.json; fi
-            cp "$story" /tmp/script.json
-          fi
-      - run: python3 lotus/generate.py /tmp/script.json output.mp4
-      - run: ffmpeg -v error -xerror -i output.mp4 -f null -
+      - run: ffprobe -v error -show_streams -show_format output.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: Script-Video
