@@ -1,0 +1,22 @@
+import pathlib, subprocess, wave, unicodedata, math
+def speech(text, model, dest):
+    if model not in ("ashoka","dilu"): raise ValueError("Unknown voice")
+    subprocess.run(["python","-m","piper","-m",f"models/si_LK-{model}-medium.onnx","-f",str(dest)],input=unicodedata.normalize("NFC",text)+"\n",text=True,check=True)
+    with wave.open(str(dest)) as w:
+        if not w.getnframes(): raise ValueError("Empty speech")
+        return w.getnframes()/w.getframerate()
+def audio(scene,tmp,i):
+    lines=scene.get("dialogue",[])
+    parts=[]
+    for j,line in enumerate(lines):
+        p=tmp/f"voice-{i}-{j}.wav"
+        speech(line["text"],line.get("voice","dilu"),p)
+        q=tmp/f"normalized-{i}-{j}.wav"
+        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af","apad=pad_dur=0.4","-ar","48000","-ac","1",str(q)],check=True)
+        parts.append(q)
+    if not parts: return None,0
+    manifest=tmp/f"audio-{i}.txt"
+    manifest.write_text("".join("file '"+str(p)+"'\n" for p in parts))
+    dest=tmp/f"speech-{i}.wav"
+    subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy",str(dest)],check=True)
+    with wave.open(str(dest)) as w: return dest,w.getnframes()/w.getframerate()
