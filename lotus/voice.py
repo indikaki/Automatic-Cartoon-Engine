@@ -8,15 +8,20 @@ def speech(text, model, dest):
 def audio(scene,tmp,i):
     lines=scene.get("dialogue",[])
     parts=[]
+    cues=[]
+    offset=0
     for j,line in enumerate(lines):
         p=tmp/f"voice-{i}-{j}.wav"
         speech(line["text"],line.get("voice","dilu"),p)
         q=tmp/f"normalized-{i}-{j}.wav"
         subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af","apad=pad_dur=0.4","-ar","48000","-ac","1",str(q)],check=True)
         parts.append(q)
-    if not parts: return None,0
+        with wave.open(str(q)) as w: length=w.getnframes()/w.getframerate()
+        cues.append((line.get("speaker",""),offset,offset+max(0,length-.4)))
+        offset+=length
+    if not parts: return None,0,[]
     manifest=tmp/f"audio-{i}.txt"
     manifest.write_text("".join("file '"+str(p)+"'\n" for p in parts))
     dest=tmp/f"speech-{i}.wav"
     subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy",str(dest)],check=True)
-    with wave.open(str(dest)) as w: return dest,w.getnframes()/w.getframerate()
+    with wave.open(str(dest)) as w: return dest,w.getnframes()/w.getframerate(),cues
