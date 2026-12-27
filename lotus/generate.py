@@ -16,7 +16,7 @@ def render(script,out):
             background=scene.get("background","lotus_lake")
             modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3}
             if background!="lotus_lake" and background not in modes: raise ValueError("Unsupported background")
-            speech, seconds=audio(scene,tmp,i)
+            speech, seconds, cues=audio(scene,tmp,i)
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
             if duration>120: raise ValueError("Scene exceeds 120 seconds")
             source=original.replace("i<300","i<"+str(round(duration*30)))
@@ -44,8 +44,11 @@ def render(script,out):
                     kind=cast[a["type"]]
                     x=number(a["x"],-200,1480); y=number(a["y"],0,720); scale=number(a.get("scale",1),.1,3)
                     dx=number(a.get("dx",0),-1000,1000); dy=number(a.get("dy",0),-720,720)
-                    actors.append(f"forest_animal({kind},{x}+{dx}*u,{y}+{dy}*u,{scale},t,0);")
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});forest_background(t,{mode});"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    action={"idle":0,"hop":1,"pull":2,"clap":3}[a.get("action","idle")]
+                    active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
+                    mouth=f"(({active})?abs(sin(t*19)):0)"
+                    actors.append(f"forest_animal({kind},{x}+{dx}*u,{y}+{dy}*u,{scale},t,{mouth},{action});")
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});forest_background(t,{mode});forest_props({mode},t,u);"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
             exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
             subprocess.run(["g++","-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
