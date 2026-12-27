@@ -1,12 +1,13 @@
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
 import json, pathlib, subprocess, tempfile, sys, math
 from voice import audio
+from plan import plan
 ROOT=pathlib.Path(__file__).resolve().parent
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Invalid numeric parameter")
     return str(float(v))
 def render(script,out):
-    scenes=script["scenes"]
+    scenes=plan(script)["scenes"]
     if not isinstance(scenes,list) or not scenes: raise ValueError("scenes must be a nonempty list")
     original=(ROOT/"lake.cpp").read_text()
     with tempfile.TemporaryDirectory() as tmp:
