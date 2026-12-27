@@ -47,7 +47,9 @@ def render(script,out):
                     action={"idle":0,"hop":1,"pull":2,"clap":3}[a.get("action","idle")]
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
                     mouth=f"(({active})?abs(sin(t*19)):0)"
-                    actors.append(f"forest_animal({kind},{x}+{dx}*u,{y}+{dy}*u,{scale},t,{mouth},{action});")
+                    travel=max(0.5,math.hypot(float(dx),float(dy))/(215 if kind==3 else 110))
+                    progress=f"min(1.,t/{travel})"
+                    actors.append(f"forest_animal({kind},{x}+{dx}*{progress},{y}+{dy}*{progress},{scale},t,{mouth},{action});")
                 source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});forest_background(t,{mode});forest_props({mode},t,u);"+"".join(actors)+"cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
             exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
