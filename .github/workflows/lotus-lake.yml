@@ -1,0 +1,27 @@
+name: Lotus Lake renderer test
+on:
+  push:
+    branches: [lotus-lake-test]
+    paths: ['lotus/**', '.github/workflows/lotus-lake.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++ libcairo2 ffmpeg python3-numpy
+      - run: PATH=/usr/bin:/bin bash lotus/render.sh
+      - run: python3 lotus/check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lotus-Lake
+          path: lotus/Lotus-Lake.mp4
+          if-no-files-found: error
+          retention-days: 2
