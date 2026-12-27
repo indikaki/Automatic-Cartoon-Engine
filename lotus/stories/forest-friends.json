@@ -31,7 +31,9 @@
           "y": 220,
           "scale": 0.85,
           "dx": 650,
-          "dy": 0
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle"
         },
         {
           "type": "rabbit",
@@ -39,7 +41,9 @@
           "y": 620,
           "scale": 0.85,
           "dx": 130,
-          "dy": 0
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "hop"
         }
       ]
     },
@@ -71,7 +75,9 @@
           "y": 640,
           "scale": 1.15,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "idle"
         },
         {
           "type": "rabbit",
@@ -79,7 +85,9 @@
           "y": 640,
           "scale": 0.75,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "idle"
         },
         {
           "type": "parrot",
@@ -87,7 +95,9 @@
           "y": 230,
           "scale": 0.8,
           "dx": 500,
-          "dy": 0
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle"
         }
       ]
     },
@@ -109,7 +119,9 @@
           "y": 640,
           "scale": 1.1,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "රාජා",
+          "action": "pull"
         },
         {
           "type": "bear",
@@ -117,7 +129,9 @@
           "y": 640,
           "scale": 1,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "pull"
         },
         {
           "type": "rabbit",
@@ -125,7 +139,9 @@
           "y": 630,
           "scale": 0.75,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "idle"
         },
         {
           "type": "parrot",
@@ -133,7 +149,9 @@
           "y": 310,
           "scale": 0.7,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle"
         },
         {
           "type": "deer",
@@ -141,7 +159,9 @@
           "y": 650,
           "scale": 0.75,
           "dx": -180,
-          "dy": -100
+          "dy": -100,
+          "speaker": "මුවපැටියා",
+          "action": "idle"
         }
       ]
     },
@@ -168,7 +188,9 @@
           "y": 640,
           "scale": 1,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "clap"
         },
         {
           "type": "rabbit",
@@ -176,7 +198,9 @@
           "y": 640,
           "scale": 0.75,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "clap"
         },
         {
           "type": "lion",
@@ -184,7 +208,9 @@
           "y": 640,
           "scale": 1.1,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "රාජා",
+          "action": "clap"
         },
         {
           "type": "deer",
@@ -192,7 +218,9 @@
           "y": 640,
           "scale": 0.85,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "මුවපැටියා",
+          "action": "clap"
         },
         {
           "type": "parrot",
@@ -200,7 +228,9 @@
           "y": 360,
           "scale": 0.75,
           "dx": 0,
-          "dy": 0
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "clap"
         }
       ]
     }
