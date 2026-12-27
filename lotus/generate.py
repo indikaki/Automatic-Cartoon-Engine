@@ -1,5 +1,6 @@
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
 import json, pathlib, subprocess, tempfile, sys, math
+from voice import audio
 ROOT=pathlib.Path(__file__).resolve().parent
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Invalid numeric parameter")
@@ -13,7 +14,9 @@ def render(script,out):
         clips=[]
         for i,scene in enumerate(scenes):
             if scene.get("background","lotus_lake")!="lotus_lake": raise ValueError("Unsupported background")
-            duration=float(number(scene["duration"],1,120))
+            speech, seconds=audio(scene,tmp,i)
+            duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
+            if duration>120: raise ValueError("Scene exceeds 120 seconds")
             source=original.replace("i<300","i<"+str(round(duration*30)))
             if "actors" in scene:
                 source=source.replace("for(int j=0;j<2;j++){D v=t-.32-.89*j;bird(-145+215*v,157+55*sin(v*1.12)+j*47+12*sin(v*3),j?.77:1.03,v+j*.3,j);}","")
@@ -36,7 +39,10 @@ def render(script,out):
             with subprocess.Popen([str(exe)],stdout=subprocess.PIPE) as p:
                 subprocess.run(["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","bgra","-s","1920x1080","-r","30","-i","pipe:0","-c:v","libx264","-pix_fmt","yuv420p","-crf","17",str(clip)],stdin=p.stdout,check=True)
                 if p.wait(): raise RuntimeError("Renderer failed")
-            clips.append(clip)
+            mixed=tmp/f"mixed-{i}.mp4"
+            audio_input=["-i",str(speech)] if speech else ["-f","lavfi","-i","anullsrc=r=48000:cl=mono"]
+            subprocess.run(["ffmpeg","-v","error","-y","-i",str(clip),*audio_input,"-map","0:v","-map","1:a","-af","apad","-c:v","copy","-c:a","aac","-ar","48000","-ac","1","-shortest",str(mixed)],check=True)
+            clips.append(mixed)
         manifest=tmp/"clips.txt"; manifest.write_text("".join("file '"+str(p)+"'\n" for p in clips))
         subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy","-movflags","faststart",str(out)],check=True)
 if __name__=="__main__":
