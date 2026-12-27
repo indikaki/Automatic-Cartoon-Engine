@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: 'JSON scene script (lotus_lake, bird/fly, fish/jump)'
+        description: 'JSON scene script; blank renders latest changed story'
         required: false
         type: string
   push:
@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - run: sudo apt-get update -qq && sudo apt-get install -y g++ libcairo2 ffmpeg
       - uses: actions/setup-python@v5
         with:
@@ -51,7 +53,18 @@ jobs:
           if [ -n "$SCRIPT" ]; then
             printf '%s' "$SCRIPT" > /tmp/script.json
           else
-            cp lotus/stories/forest-friends.json /tmp/script.json
+            story=$(git diff --name-only HEAD^ HEAD -- lotus/stories/ | grep '\.json
+          fi
+      - run: python3 lotus/generate.py /tmp/script.json output.mp4
+      - run: ffmpeg -v error -xerror -i output.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Script-Video
+          path: output.mp4
+          if-no-files-found: error
+ | tail -n 1 || true)
+            if [ -z "$story" ] || [ ! -f "$story" ]; then story=lotus/stories/forest-friends.json; fi
+            cp "$story" /tmp/script.json
           fi
       - run: python3 lotus/generate.py /tmp/script.json output.mp4
       - run: ffmpeg -v error -xerror -i output.mp4 -f null -
