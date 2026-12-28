@@ -1,6 +1,10 @@
 # Automatic-Cartoon-Engine
 
-[කතාව ඇතුළත් කරන්න](https://github.com/indikaki/Automatic-Cartoon-Engine/actions/workflows/generate.yml) → **Run workflow** → **script** → **Run workflow**. හිස්ව යැව්වොත් [අපූරු කැලෑවේ හොඳම යාළුවෝ](lotus/stories/forest-friends.json) render වෙනවා. Run එක අවසන් වුණාම **Artifacts → Script-Video** විවෘත කරන්න. ZIP එකේ MP4 එකත් render සැලැස්මත් තියෙනවා.
+[කතාව ඇතුළත් කරන්න](https://github.com/indikaki/Automatic-Cartoon-Engine/actions/workflows/generate.yml) → **Run workflow** → **script** → **Run workflow**. පිටපත පමණක් පරීක්ෂා කරන්න **check_only** තෝරන්න. එවිට හඬ හෝ වීඩියෝ සාදන්නේ නැහැ. හිස් පිටපතක් යැවිය නොහැකියි.
+
+**Artifacts → Script-Video** තුළ `plans/manifest.json` ගොනුවෙන් දර්ශන ගණන සහ දෝෂ බලන්න. සාර්ථක render එකකදී `videos/` තුළ MP4 ගොනුත් `results.json` තුළ අදාළ පිටපත්වල නම් සහ ප්‍රතිඵලත් තියෙනවා. එක් පිටපතක් අසාර්ථක වුණත් සාර්ථක වූ අනෙක් පිටපත් ලබාගන්න පුළුවන්. එවිට run එක failed ලෙස පෙන්වනවා.
+
+Code එක විතරක් වෙනස් කළාම වීඩියෝ හදන්නේ නැහැ. [Code tests](https://github.com/indikaki/Automatic-Cartoon-Engine/actions/workflows/check-code.yml) වෙනම ධාවනය වෙනවා.
 
 ## අලුත් කතාවක්
 
@@ -23,3 +27,8 @@ Repeat the numbered heading, visual line and dialogue lines for each scene. Engl
 * For precise blocking use JSON like [Forest Friends](lotus/stories/forest-friends.json). Positions use a 1280 × 720 design grid rendered at 1920 × 1080 and 30 fps. Actor start delays an entrance, dx and dy set displacement, face is 1 or -1, scale adjusts size. The rescue flag uses the coordinated blocking in scene 3. Copy those positions together.
 * Scene duration is a minimum, extended to accommodate speech up to 120 seconds per scene. Lead sets the delay before speech. Each dialogue speaker matches an actor. The voice field selects ashoka or dilu. හැමෝම animates all mouths with one voice. Mouth opening follows audio energy.
 * For local artwork checks on Linux install Python 3.11, g++, libcairo2 and FFmpeg. From the repository root run `mkdir -p frames && python3 lotus/generate.py lotus/stories/forest-friends.json frames --frames`. This skips speech. For a full render follow the [workflow](.github/workflows/generate.yml) model setup and run `python3 lotus/generate.py lotus/stories/forest-friends.json output.mp4`.
+
+
+## Check without rendering
+
+Run `python lotus/batch.py check lotus/stories/forest-friends.json` to inspect the plan. Run `python -m unittest discover -s tests -v` for the automation tests. Neither command needs media tools or models. Validation checks the script structure and supported parameters. Speech duration and actual rendering are checked only during generation.
