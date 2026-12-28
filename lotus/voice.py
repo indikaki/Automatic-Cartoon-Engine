@@ -9,14 +9,16 @@ def audio(scene,tmp,i):
     lines=scene.get("dialogue",[])
     parts=[]
     cues=[]
-    offset=0
+    offset=float(scene.get("lead",0))
+    if not 0<=offset<=30: raise ValueError("Invalid lead")
     for j,line in enumerate(lines):
         p=tmp/f"voice-{i}-{j}.wav"
         speech(line["text"],line.get("voice","dilu"),p)
         q=tmp/f"normalized-{i}-{j}.wav"
-        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af","apad=pad_dur=0.4","-ar","48000","-ac","1",str(q)],check=True)
+        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af",f"adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.4","-ar","48000","-ac","1",str(q)],check=True)
         parts.append(q)
         with wave.open(str(q)) as w: length=w.getnframes()/w.getframerate()
+        if j==0: length-=offset
         cues.append((line.get("speaker",""),offset,offset+max(0,length-.4)))
         offset+=length
     if not parts: return None,0,[]

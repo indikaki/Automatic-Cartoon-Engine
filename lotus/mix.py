@@ -1,0 +1,43 @@
+import wave, math, array, random
+
+def envelope(path,count):
+    if not path:return [0]*count
+    result=[]
+    with wave.open(str(path)) as f:
+        for _ in range(count):
+            a=array.array('h',f.readframes(1600))
+            rms=math.sqrt(sum(x*x for x in a)/1600)
+            result.append(round(min(1,max(0,(rms-65)/1750)),3))
+    return result
+
+def atmosphere(scene,speech,duration,tmp,index):
+    rate=48000
+    rng=random.Random(index)
+    dest=tmp/f"sound{index}.wav"
+    bed=array.array('h',[0])*round(rate*duration)
+    if speech:
+        with wave.open(str(speech)) as f:
+            dialog=array.array('h',f.readframes(len(bed)))
+            bed[:len(dialog)]=dialog
+    falls=scene['background'] in ('forest_waterfall','waterfall_rocks')
+    water=0
+    for i in range(len(bed)):
+        water=.94*water+rng.uniform(-1,1)
+        bed[i]=int(.87*bed[i]+water*(132 if falls else 35))
+    def effect(start,seconds,volume,chirp):
+        a=round(start*rate)
+        for j in range(min(round(seconds*rate),len(bed)-a)):
+            t=j/rate
+            v=math.sin(math.tau*(2150*t+2300*t*t)+2*math.sin(53*t)) if chirp else rng.uniform(-1,1)
+            env=math.sin(math.pi*t/seconds)**2 if chirp else math.exp(-5*t/seconds)
+            bed[a+j]=max(-32767,min(32767,bed[a+j]+int(v*env*volume)))
+    for j in range(0,int(duration),6):
+        for n in range(3):effect(j+.22*n,.17,770,True)
+    if scene.get('rescue'):
+        for n in range(5):effect(duration*(.54+.048*n),.45,1720,False)
+    if any(a.get("action")=="clap" for a in scene.get("actors",[])):
+        for n in range(math.ceil(duration*13/math.tau)):
+            if n*math.tau/13>duration*.3:effect(n*math.tau/13,.1,2360,False)
+    with wave.open(str(dest),'wb') as f:
+        f.setparams((1,2,rate,0,'NONE','NONE'));f.writeframes(bed.tobytes())
+    return dest

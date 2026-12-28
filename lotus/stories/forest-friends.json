@@ -9,7 +9,7 @@
   },
   "scenes": [
     {
-      "duration": 25,
+      "duration": 13,
       "background": "forest_waterfall",
       "visual": "හිරු එළිය, දිය ඇල්ල, සමනලුන්, කිකී පියාඹා එයි, ටිකිරි පැන එයි",
       "dialogue": [
@@ -27,28 +27,32 @@
       "actors": [
         {
           "type": "parrot",
-          "x": 100,
-          "y": 220,
-          "scale": 0.85,
-          "dx": 650,
+          "x": 90,
+          "y": 279,
+          "scale": 1.14,
+          "dx": 570,
           "dy": 0,
           "speaker": "කිකී",
-          "action": "idle"
+          "action": "idle",
+          "face": 1
         },
         {
           "type": "rabbit",
-          "x": 280,
-          "y": 620,
-          "scale": 0.85,
-          "dx": 130,
+          "x": 1120,
+          "y": 624,
+          "scale": 1.19,
+          "dx": -665,
           "dy": 0,
           "speaker": "ටිකිරි",
-          "action": "hop"
+          "action": "hop",
+          "face": 1,
+          "start": 2.9
         }
-      ]
+      ],
+      "lead": 1.6
     },
     {
-      "duration": 30,
+      "duration": 18,
       "background": "waterfall_rocks",
       "visual": "බූබූ මී පැණි වදය දෙස බලයි. කිකී කලබලෙන් එයි.",
       "dialogue": [
@@ -71,38 +75,42 @@
       "actors": [
         {
           "type": "bear",
-          "x": 500,
-          "y": 640,
-          "scale": 1.15,
+          "x": 498,
+          "y": 631,
+          "scale": 1.32,
           "dx": 0,
           "dy": 0,
           "speaker": "බූබූ",
-          "action": "idle"
+          "action": "idle",
+          "face": 1
         },
         {
           "type": "rabbit",
-          "x": 320,
-          "y": 640,
-          "scale": 0.75,
+          "x": 754,
+          "y": 632,
+          "scale": 1.05,
           "dx": 0,
           "dy": 0,
           "speaker": "ටිකිරි",
-          "action": "idle"
+          "action": "idle",
+          "face": -1
         },
         {
           "type": "parrot",
-          "x": 100,
-          "y": 230,
-          "scale": 0.8,
-          "dx": 500,
+          "x": 1360,
+          "y": 295,
+          "scale": 1.02,
+          "dx": -640,
           "dy": 0,
           "speaker": "කිකී",
-          "action": "idle"
+          "action": "idle",
+          "face": -1
         }
-      ]
+      ],
+      "lead": 1.7
     },
     {
-      "duration": 40,
+      "duration": 21,
       "background": "forest_mud_pit",
       "visual": "රාජා සහ බූබූ වැල අදිති. කිකී මුව පැටියාට වැල අල්ලා ගැනීමට උදව් කරයි. ටිකිරි පාර පෙන්වයි. මුව පැටියා බේරා ගනිති.",
       "dialogue": [
@@ -115,58 +123,65 @@
       "actors": [
         {
           "type": "lion",
-          "x": 340,
-          "y": 640,
-          "scale": 1.1,
+          "x": 436,
+          "y": 645,
+          "scale": 1.14,
           "dx": 0,
           "dy": 0,
           "speaker": "රාජා",
-          "action": "pull"
+          "action": "pull",
+          "face": 1
         },
         {
           "type": "bear",
-          "x": 210,
-          "y": 640,
-          "scale": 1,
+          "x": 249,
+          "y": 645,
+          "scale": 1.1,
           "dx": 0,
           "dy": 0,
           "speaker": "බූබූ",
-          "action": "pull"
+          "action": "pull",
+          "face": 1
         },
         {
           "type": "rabbit",
-          "x": 1050,
-          "y": 630,
-          "scale": 0.75,
+          "x": 1121,
+          "y": 638,
+          "scale": 0.89,
           "dx": 0,
           "dy": 0,
           "speaker": "ටිකිරි",
-          "action": "idle"
+          "action": "idle",
+          "face": -1
         },
         {
           "type": "parrot",
-          "x": 720,
+          "x": 695,
           "y": 310,
-          "scale": 0.7,
+          "scale": 0.85,
           "dx": 0,
           "dy": 0,
           "speaker": "කිකී",
-          "action": "idle"
+          "action": "idle",
+          "face": 1
         },
         {
           "type": "deer",
-          "x": 690,
-          "y": 650,
-          "scale": 0.75,
-          "dx": -180,
-          "dy": -100,
+          "x": 844,
+          "y": 687,
+          "scale": 1,
+          "dx": 0,
+          "dy": 0,
           "speaker": "මුවපැටියා",
-          "action": "idle"
+          "action": "idle",
+          "face": -1
         }
-      ]
+      ],
+      "lead": 0.9,
+      "rescue": true
     },
     {
-      "duration": 25,
+      "duration": 14,
       "background": "forest_sunset",
       "visual": "හැමෝම පළතුරු කමින් සින්දු කියමින් හිනා වෙමින් අත්පුඩි ගසති.",
       "dialogue": [
@@ -184,55 +199,61 @@
       "actors": [
         {
           "type": "bear",
-          "x": 290,
-          "y": 640,
-          "scale": 1,
+          "x": 285,
+          "y": 635,
+          "scale": 1.18,
           "dx": 0,
           "dy": 0,
           "speaker": "බූබූ",
-          "action": "clap"
+          "action": "clap",
+          "face": 1
         },
         {
           "type": "rabbit",
-          "x": 470,
-          "y": 640,
-          "scale": 0.75,
+          "x": 450,
+          "y": 631,
+          "scale": 0.91,
           "dx": 0,
           "dy": 0,
           "speaker": "ටිකිරි",
-          "action": "clap"
+          "action": "clap",
+          "face": 1
         },
         {
           "type": "lion",
-          "x": 670,
-          "y": 640,
-          "scale": 1.1,
+          "x": 661,
+          "y": 633,
+          "scale": 1.2,
           "dx": 0,
           "dy": 0,
           "speaker": "රාජා",
-          "action": "clap"
+          "action": "clap",
+          "face": 1
         },
         {
           "type": "deer",
-          "x": 880,
-          "y": 640,
-          "scale": 0.85,
+          "x": 904,
+          "y": 636,
+          "scale": 1,
           "dx": 0,
           "dy": 0,
           "speaker": "මුවපැටියා",
-          "action": "clap"
+          "action": "clap",
+          "face": -1
         },
         {
           "type": "parrot",
-          "x": 1020,
-          "y": 360,
-          "scale": 0.75,
-          "dx": 0,
+          "x": 1140,
+          "y": 307,
+          "scale": 0.96,
+          "dx": -300,
           "dy": 0,
           "speaker": "කිකී",
-          "action": "clap"
+          "action": "clap",
+          "face": -1
         }
-      ]
+      ],
+      "lead": 2.5
     }
   ]
 }
