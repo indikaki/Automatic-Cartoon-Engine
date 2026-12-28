@@ -38,3 +38,49 @@ class MotionTests(unittest.TestCase):
             a=plan(parse(description))["scenes"][0]["actors"][0]
             self.assertEqual(a["action"],"walk")
             self.assertLess(a["dx"],0)
+
+    def test_speaker_listener_and_camera(self):
+        from staging import attention_track, camera, preview_dialogue
+        scenes = plan(parse((ROOT / "lotus/stories/forest-friends.json").read_text()))["scenes"]
+        code = drawing_source((ROOT / "lotus/lake.cpp").read_text())
+        code += "\nvoid expressions(double t,double u){"
+        for mode,scene in enumerate(scenes):
+            cues=preview_dialogue(scene,scene["duration"])
+            self.assertEqual(len(cues),len(scene["dialogue"]))
+            code += "{"+camera(scene,mode)
+            for actor in scene["actors"]:
+                code += attention_track(actor, scene, cues)
+            code += "cairo_restore(c);}"
+        code += "}"
+        subprocess.run(["g++","-std=c++17","-x","c++","-fsyntax-only","-"],input=code,text=True,check=True)
+        scene=scenes[1]
+        cues=preview_dialogue(scene,scene["duration"])
+        listeners=attention_track(scene["actors"][0],scene,cues)
+        self.assertIn("720.0,220.0,false,1",listeners)
+        self.assertIn("true,1",listeners)
+        self.assertIn("blend",camera(scene,1))
+        self.assertEqual(camera(dict(scene,camera=False),1),"cairo_save(c);")
+
+    def test_dialogue_smoothing(self):
+        source=drawing_source((ROOT / "lotus/lake.cpp").read_text())
+        body=source[source.index("struct Performance"):source.index("Performance acting;")]
+        test="""#include <cassert>
+using D=double;
+D eased(D x){return x<=0?0:x>=1?1:x*x*(3-2*x);}
+"""+body+"""
+int main(){
+ for(int i=0;i<120;i++){
+  D t=i/30.;
+  Performance listener, speaker;
+  listener.cue(t,1,2,700,230,false,1,0);
+  speaker.cue(t,1,2,400,450,true,1,0);
+  assert(listener.speaking==0);
+  assert(listener.weight>=0&&listener.weight<=1);
+  if(t<.85||t>2.4)assert(listener.weight==0);
+  if(t>1.3&&t<2)assert(listener.targetX==700&&speaker.speaking==1);
+ }
+}"""
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"acting"
+            subprocess.run(["g++","-std=c++17","-x","c++","-","-o",str(path)],input=test,text=True,check=True)
+            subprocess.run([str(path)],check=True)

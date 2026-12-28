@@ -24,7 +24,7 @@ def drawing_source(original):
         source = source.replace(old, new)
     forest = (ROOT / "forest.hpp").read_text()
     return source + "\n" + (ROOT / "motion.hpp").read_text().replace("#pragma once", "") + "\n" + forest.replace(
-        '#include "habitat.hpp"', (ROOT / "habitat.hpp").read_text())
+        '#include "habitat.hpp"', (ROOT / "habitat.hpp").read_text()).replace('#include "acting.hpp"', (ROOT / "acting.hpp").read_text())
 
 
 def stage(actor, kind, action, mouth, mode, rescue, number):
@@ -68,3 +68,97 @@ def stage(actor, kind, action, mouth, mode, rescue, number):
         set_motion({kind},{action},t-{start},{duration},{dx},{dy},{scale},{face});
         world_actor({kind},{x}+({dx})*travel,{y}+({dy})*travel,{scale},t,{mouth},{action});
     }}"""
+
+
+def attention_track(actor, scene, cues):
+    """Use dialogue timing, not a looping gaze animation. Emit numbers only."""
+    cast = scene.get("actors", [])
+    lines = scene.get("dialogue", [])
+    statements = ["acting={};"]
+    for i, (name, start, end) in enumerate(cues):
+        if name in ("හැමෝම", "everyone"):
+            statements.append(f"acting.cue(t,{float(start)},{float(end)},640,370,true,0,.78);")
+            continue
+        own = name == actor.get("speaker")
+        target = name
+        if own:
+            neighbours = cues[i+1:i+2] + cues[max(0,i-1):i]
+            target = next((n for n, _, _ in neighbours if n not in (name,"හැමෝම")), None)
+        other = next((a for a in cast if target and a.get("speaker")==target), None)
+        if own and other is None:
+            other = next((a for a in cast if a["type"]=="deer"), None) if scene.get("rescue") else None
+            if other is None:
+                other = next((a for a in cast if a is not actor),actor)
+        if other is None:
+            continue
+        x = float(other["x"]) + float(other.get("dx",0))
+        y = float(other["y"]) + float(other.get("dy",0))
+        y = min(y,220.) if other["type"]=="parrot" else y-158*float(other.get("scale",1))
+        words = lines[i]["text"].lower() if i<len(lines) else ""
+        sad = int(any(w in words for w in ("හිරවෙ","මොකක්","අමාරු වෙයි","බය","help","stuck","scared")))
+        joy = .58 if any(w in words for w in ("සුබ","ලස්සන","සෙල්ලම්","happy","hooray")) else 0
+        statements.append(f"acting.cue(t,{float(start)},{float(end)},{x},{y},{str(own).lower()},{sad},{joy});")
+    return "".join(statements)
+
+
+def preview_dialogue(scene, duration):
+    """Approximate cue timing only for the silent still-frame inspection mode."""
+    lines = scene.get("dialogue", [])
+    if not lines:
+        return []
+    begin = min(duration * .3, scene.get("lead", 0))
+    weights = [max(2, len(line["text"].split())) for line in lines]
+    seconds = (duration - begin) / sum(weights)
+    cues = []
+    for line, weight in zip(lines, weights):
+        stop = begin + seconds * weight
+        cues.append((line.get("speaker",""), begin, stop - min(.35,(stop-begin)*.12)))
+        begin = stop
+    return cues
+
+
+def camera(scene, mode):
+    """Conservative crop around the whole group, waiting for the entrances."""
+    actors=scene.get("actors",[])
+    if not actors or mode>=4 or not scene.get("camera",True):
+        return "cairo_save(c);"
+    points=[]
+    settle=0.
+    for a in actors:
+        x,y=float(a["x"]),float(a["y"])
+        dx,dy=float(a.get("dx",0)),float(a.get("dy",0))
+        scale=float(a.get("scale",1))
+        distance=math.hypot(dx,dy)
+        start=float(a.get("start",0))
+        if a["type"]=="parrot":
+            x=min(1120.,max(160.,x+dx))
+            y=min(143. if mode==0 else 220.,max(135.,y+dy))
+            if scene.get("rescue"):
+                x,y=918.,196.
+            points.append((x-104*scale,y-82*scale,x+104*scale,y+66*scale))
+            settle=max(settle,start+max(2.2,distance/410+.5))
+        else:
+            height={"rabbit":320,"lion":270,"bear":265}.get(a["type"],240)
+            points.append((x+dx-120*scale,y+dy-height*scale,x+dx+120*scale,y+dy+31*scale))
+            settle=max(settle,start+.235*(1+math.ceil(distance/(35*scale))))
+            if a.get("action")=="hop":
+                settle=max(settle,start+max(1,round(distance/(122*scale)))*.62)
+    if mode==1:
+        points.append((269,238,400,378))
+    if scene.get("rescue"):
+        points.append((80,155,1180,713))
+    if mode==3:
+        points.append((485,600,815,711))
+    left,top,right,bottom=[f(p[k] for p in points) for k,f in enumerate((min,min,max,max))]
+    if left<0 or top<0 or right>1280 or bottom>720:
+        return "cairo_save(c);"
+    zoom=min(1.23,1280/(right-left+56),720/(bottom-top+42))
+    if zoom<=1.005:
+        return "cairo_save(c);"
+    cx=min(1280-640/zoom,max(640/zoom,(left+right)*.5))
+    cy=min(720-360/zoom,max(360/zoom,(top+bottom)*.5))
+    return f"""cairo_save(c);
+    D blend=eased((t-{settle})/3.0)*(1-eased((u-.81)/.19));
+    D zoom=1+blend*{zoom-1};
+    cairo_translate(c,blend*{640-zoom*cx},blend*{360-zoom*cy});
+    cairo_scale(c,zoom,zoom);"""

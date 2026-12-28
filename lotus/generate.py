@@ -3,7 +3,7 @@ import json, pathlib, subprocess, tempfile, sys, math
 from voice import audio
 from mix import envelope, atmosphere
 from plan import plan
-from staging import drawing_source, stage
+from staging import drawing_source, stage, attention_track, camera, preview_dialogue
 ROOT=pathlib.Path(__file__).resolve().parent
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Invalid numeric parameter")
@@ -43,7 +43,11 @@ def render(script,out,frames=False):
                 prefix=drawing_source(original)
                 perches=[]
                 rescue="true" if scene.get("rescue") else "false"
+                if frames:
+                    cues=preview_dialogue(scene,duration)
                 levels=envelope(speech,round(duration*30))
+                if frames:
+                    levels=[.58]*len(levels)
                 prefix+="\nD levels[]={"+",".join(map(str,levels))+"};\n"
                 cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4,"human":5,"car":6}
                 actors=[]
@@ -54,8 +58,8 @@ def render(script,out,frames=False):
                     mouth=f"(({active})?levels[i]:0)"
                     perch, actor = stage(a,kind,action,mouth,mode,rescue=="true",number)
                     perches.append(perch)
-                    actors.append(actor)
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};world_background(t,{mode});forest_props({mode},t,u);"+"".join(perches+actors)+"vine();foreground(t);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    actors.append(attention_track(a, scene, cues) + actor)
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};{camera(scene,mode)}world_background(t,{mode});forest_props({mode},t,u);"+"".join(perches+actors)+"vine();foreground(t);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
             cpp=tmp/"scene.cpp"; cpp.write_text(source)

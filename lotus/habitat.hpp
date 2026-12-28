@@ -72,3 +72,35 @@ void branch(D x,D y,D t){
  }
  pop();
 }
+
+void sunlight(D t,bool dusk){
+ // Layer shafts and warm patches behind the performers.
+ for(int j=0;j<5;j++){
+  D x=410+97*j+7*sin(t*.54+j),dx=(x-755)*.94;
+  P shaft=cairo_pattern_create_linear(x,72,x+dx,555);
+  stop(shaft,0,0xfff2ae,.015);stop(shaft,.46,0xfff4ae,dusk?.095:.145);stop(shaft,1,0xffe9ab,0);use(shaft);
+  M(x,54);L(x+23,54);L(x+dx+109,580);L(x+dx-45,580);cairo_fill(c);
+ }
+ for(int side:{-1,1}){
+  push(640+side*665,595);cairo_scale(c,1,.59);
+  P shade=cairo_pattern_create_radial(0,0,12,0,0,488);
+  stop(shade,0,0x142943,.57);stop(shade,1,0x0b3843,0);use(shade);oval(0,0,488,488);pop();
+  for(int n=0;n<64;n++){
+   D x=640+side*(242+fmod(n*337.,436.)),y=504+fmod(77.*n,225.);
+   if(x>630&&x<1060&&y>503&&y<708)continue;
+   col(0xffe99a,.095+.046*sin(t*2+n));oval(x+4*sin(t+n),y,13+n%25,4+n%7,-1,side*.19);
+  }
+ }
+}
+void bank(D t){
+ for(int j:{-1,1})for(int q=0;q<29;q++){
+  D x=640+j*(144+q*16),y=525+q*q*.081;
+  push(x,y,.04*sin(t+q),.34+.18*cos(q));
+  for(int k=-2;k<3;k++)blade(0,0,k*.48+.13*sin(t*3+k),.57+.21*sin(q+k),k%2?0xbbde4c:0x8fcb41,0x478342);
+  if(q%3==0){
+   for(int k=0;k<5;k++)oval(8*cos(k*tau/5),-32+8*sin(k*tau/5),9,5,q%2?0xff8070:0xfffbe6,k*tau/5);
+   oval(0,-32,5,5,0xffae23);
+  }
+  pop();
+ }
+}
