@@ -5,6 +5,7 @@ void blade(D x,D y,D a,D s,int hi,int lo){
  push(x,y,a,s); grad(-91,95,hi,lo);M(0,0);B(-29,-40,-13,-78,0,-92);B(21,-55,26,-22,0,0);cairo_fill(c);
  M(0,0);L(-2,-62);L(3,-26);col(0xfffac6,.24);cairo_fill(c);pop();
 }
+#include "habitat.hpp"
 void forest_tree(D x,D y,D s,D t){
  push(x,y,0,s);
  grad(-320,310,0x233459,0x59344a);M(-64,0);B(-5,-46,-46,-264,-58,-384);L(12,-384);B(-9,-180,17,-13,86,0);cairo_fill(c);
@@ -27,6 +28,7 @@ void forest_background(D t,int mode){
   M(0,455);for(int x=0;x<=1280;x+=5)L(x,235+55*j+55*sin(.009*x+1.8*j)+12*cos(.019*x));L(1280,455);cairo_fill(c);
  }
  for(int j=0;j<115;j++){D x=rnd()*1280;grad(312,110,dusk?0x663e70:0x47994b,dusk?0x272d52:0x0e5259);oval(x,410,22+rnd()*29,19+rnd()*61);}
+ flock(t);
  if(mode<2){
   push(mode?805:938,419,0,mode?1.22:.89);
   for(int j=-3;j<=3;j++){grad(-262,264,0x79958c,0x273657);oval(j*49,-79,61,187-11*abs(j),-1,j*.065);oval(j*49,-248+10*abs(j),51,19,0x599341);}
@@ -37,6 +39,7 @@ void forest_background(D t,int mode){
  if(dusk){palm(205,414,1.42,.23,t);palm(1100,410,1.62,-.26,t);}
  grad(418,100,dusk?0xe08590:0x3ec8d1,dusk?0x613e7d:0x166577);cairo_rectangle(c,0,418,1280,112);cairo_fill(c);
  for(int j=0;j<235;j++){D x=rnd()*1280,y=rnd()*96;col(abs(x-731)<54+y?0xffed97:0xecffff,.34+.3*sin(4*t+j));oval(x+14*sin(t*2+j),421+y,4+29*rnd(),1.5);}
+ shoreline(t,mode);
  if(mode!=2){lotus(269,468,.48,t);lotus(1010,480,.57,t);}
  grad(490,238,dusk?0xf7b057:0xbade59,0x116352);M(0,424);B(342,545,914,505,1280,429);L(1280,720);L(0,720);cairo_fill(c);
  grad(508,217,dusk?0xffcd77:0xffdf91,0xc77b51);oval(645,656,534,132);
@@ -50,6 +53,7 @@ void forest_background(D t,int mode){
   for(int k=0;k<45;k++){D x=640+j*(323+310*rnd());grad(-30,150,0x0b454f,0x187755);oval(x,14-68*cos(x*.008),60,54);}
   for(int k=0;k<44;k++){D x=640+j*(450+204*rnd());blade(x,510+80*rnd(),1.33*sin(k)+.12*sin(t+k),.4+rnd(),k%3?0x8fdb43:0x1eac75,0x065456);}
  }
+ canopy(t);
 }
 void foreground(D t){
  srand(78);
@@ -67,69 +71,144 @@ D loadShift(){return -53*pullTime()+7*sin(phase*65)*sin(pullTime()*3.14159);}
 void fruit(D x,D y,int n){
  push(x,y);blade(0,-10,.92,.16,0xacde40,0x12793e);grad(-13,28,0xffc552,n%2?0xdf2145:0xff691c);oval(0,0,14,14);oval(-5,-6,4,2,0xffedbf,-1);pop();
 }
+motion::Pose pose;
+D sideways,vertical,attention;
+int setting;
+void set_motion(int kind,int action,D elapsed,D duration,D dx,D dy,D scale,D facing){
+ D time=motion::unit(elapsed/duration),distance=hypot(dx,dy);
+ pose={};face=facing;
+ attention=eased((elapsed-duration)/.32);
+ if(kind==3||kind==6)pose.progress=time;
+ else if(action==1)pose=motion::hop(time,distance,scale);
+ else pose=motion::walk(time,distance,scale);
+ travel=pose.progress;
+ if(dx!=0&&time<1)face=dx<0?-1:1;
+ if((kind==6||kind==4)&&dx!=0)face=dx<0?-1:1;
+ sideways=distance?dx/face/distance:0;
+ vertical=distance?dy/distance:0;
+}
+void forest_bird(D x,D y,D tx,D ty,D s,D t,D age,D duration,D mouth){
+ auto p=motion::land(x,y,tx,ty,age/duration);
+ D dir=tx<x?-1:1;
+ if((tx-x)*(tx-640)>0){
+  D bank=tx+(tx>x?99:-99);
+  D u=age/duration;
+  if(u<.67){
+   p=motion::land(x,y,bank,ty-62,u/.67);
+   p.fold=0;
+  }else{
+   p=motion::land(bank,ty-62,tx,ty,(u-.67)/.33);
+   dir=-dir;
+  }
+ }
+ if(rescue&&phase>.34&&phase<.71){
+  D u=eased((phase-.34)/.14),v=eased((phase-.54)/.035),back=eased((phase-.575)/.135);
+  D dip=u-back;
+  p.x=tx+(683+71*v-tx)*dip;
+  p.y=ty+(545-ty)*dip-54*sin(dip*3.141593);
+  p.fold=1-eased(dip*4);
+  if(phase>.442&&phase<.666)dir=1;
+ }else if(p.fold>=1)dir=tx>640?-1:1;
+ push(p.x,p.y,0,s);cairo_scale(c,dir,1);
+ if(p.fold>.02)for(int j:{-1,1}){
+  D x0=j*12,foot=25+14*p.fold;
+  M(x0,16);L(x0-3,foot);L(x0+7,foot);stroke(0xc96527,4);
+  for(int k=0;k<3;k++){D a=x0+5*k-4;M(a,foot);B(a+2,foot-1,a+5,foot,a+5,foot+5);stroke(0xffb52a,2.6);}
+ }
+ voiceLevel=mouth;wingFold=p.fold;
+ bird(0,0,1,t,false);
+ wingFold=voiceLevel=0;pop();
+}
+void limb(D x,D y,D kneeX,D kneeY,D fx,D fy,D width,int fur,int shade){
+ M(x,y);L(kneeX,kneeY);stroke(shade,width+3);
+ M(kneeX,kneeY);L(fx,fy);stroke(shade,width+1);
+ oval(kneeX,kneeY,width*.53,width*.53,shade);
+ grad(y,fy-y,fur,shade);
+ M(x,y);B(kneeX,kneeY-5,kneeX,kneeY+5,fx,fy);
+ cairo_set_line_width(c,width);cairo_stroke(c);
+}
 void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  bool hare=kind==1,lion=kind==2,fawn=kind==4;
- D haul=pullTime(),cast=eased((phase-.36)/.12),release=eased((phase-.88)/.06);
- if(kind==3){
-  D a=3*t;
-  if(rescue){
-   D dip=eased((phase-.36)/.12)-eased((phase-.54)/.1);
-   x=661+108*sin(a*.64)*(1-dip)+22*dip+71*(1-eased((phase-.575)/.09))*eased((phase-.54)/.035);y=270+261*dip+14*eased((phase-.36)/.12)*(1-eased((phase-.54)/.1));face=1;
-  }
-  push(x+36*sin(a*1.55)*(rescue?0:1),y+(rescue?0:14*sin(a)));cairo_scale(c,face,1);voiceLevel=mouth;bird(0,0,s,t,false);pop();return;
- }
+ D haul=pullTime();
+ if(kind==3){push(x,y);cairo_scale(c,face,1);voiceLevel=mouth;bird(0,0,s,t,false);voiceLevel=0;pop();return;}
  bool pulling=action==2&&phase>.35&&phase<.94;
  bool eat=action==3&&phase<.3;
  D clap=action==3&&!eat?.5+.5*cos(13*t):0;
- D w=sin(10*t),gait=travel<1?w:0;
+ D w=sin(10*t),gait=pose.stride;
  if(rescue&&(lion||kind==0))x+=loadShift();
  if(rescue&&fawn){x=844-278*haul;y=687-60*haul-55*sin(3.14159*haul);face=-1;gait=sin(t*14)*(1-haul);}
- D hop=action==1?(travel<1?83:14)*pow(abs(sin(4.6*t)),1.6):0;
- col(0x371737,.23);oval(x,y+3,72*s-hop*.37,11*s);
- push(x,y-hop,0,s);cairo_scale(c,face,1);
+ D hop=pose.height,turn=pose.turn,compression=1-.13*pose.squash;
+ col(0x371737,.23);oval(x,y+3,72*s-hop*.28,11*s);
+ push(x,y-hop,0,s);cairo_scale(c,face*(1+.08*pose.squash),compression);
  int k=lion?0xffb22e:hare?0xfff8eb:fawn?0xe98a42:0xb75c33;
  int shade=lion?0xd96215:hare?0xc597af:fawn?0x93432c:0x642835;
  int cream=hare?0xffffff:0xffe6b6;
- D lean=pulling?-.12*sin(phase*65):.036*sin(t*3+kind);
+ D lean=pulling?-.12*sin(phase*65):.028*sin(t*3+kind)+.095*turn+.035*gait;
+ D look=turn*7+2*sin(t*1.45+kind)+mouth*1.6;
+ D tilt=0;
+ if(setting==1 && kind==0){
+  D honey=1-eased((t-2.25)/.55);
+  look+=face*(5-12*honey)*attention;
+  tilt=(-.13+.27*honey)*face*attention;
+ }else if(hare&&!rescue){
+  look+=3*attention;
+  tilt=-.08*attention;
+ }
+ if(rescue&&fawn)look=3;
+ if(rescue&&hare)look=4;
  if(lion){D ty=-75+18*sin(t*4);M(-26,-48);B(-106,15,-75,ty-21,-108,ty);stroke(k,9);oval(-108,ty,12,21,0xae3925,-.7);}
  if(hare)oval(-45,-51,20,18,0xffffff);
  if(fawn){
   oval(-59,-93,27,12,cream,.68+.26*sin(t*5));
   for(int j=0;j<4;j++){
-   D leg=(j%2?1:-1)*gait,px=j*22-37+leg*8;
-   push(px,-75,.19*leg);grad(0,70,k,shade);oval(0,28,8,42);oval(2,67,10,8,0x422338);pop();
+   auto step=pose.feet[(j==0||j==3)?0:1];
+   D hip=(j<2?-35:31)+12*(j%2);
+   D fx=hip+step.offset*sideways/s,fy=-6+(hop+step.offset*vertical-step.lift)/s;
+   if(rescue){fx+=gait*(j%2?9:-9);fy-=abs(gait)*6;}
+   limb(hip,-81,hip+(j<2?-8:7)+.45*(fx-hip),-42,fx,fy,12,j%2?k:shade,shade);
+   oval(fx+2,fy,10,7,0x422338);
   }
   grad(-120,70,k,shade);oval(0,-85,60,35);oval(32,-111,25,49,k,.32);
   oval(46,-107,13,42,cream,.28);
   for(int j=0;j<8;j++)oval(-44+j*8,-98+7*sin(j*2),3.5,3,cream);
  }else{
   for(int j:{-1,1}){
-   push(j*29,-44,j*gait*.4);
-   grad(-9,57,k,shade);oval(0,15,hare?23:19,31);oval(4,42,hare?33:24,13);for(int n=0;n<3;n++)oval(3+n*7,47,2,4,cream);pop();
+   auto step=pose.feet[j>0];
+   D hip=j*26;
+   D fx=hip+step.offset*sideways/s,fy=-9+(hop+step.offset*vertical-step.lift)/s;
+   if(action==1){fx=hip-17*gait;fy=-9-13*turn;}
+   limb(hip,-52,hip+7+turn*8+.45*(fx-hip),-29,fx,fy,29,k,shade);
+   push(fx,fy,action==1?.31*gait:0);
+   grad(-12,24,k,shade);oval(6,0,hare?30:23,12);
+   for(int n=0;n<3;n++)oval(5+n*6,4,2,4,cream);
+   pop();
   }
   push(0,-42,lean);grad(-105,130,k,shade);
   D b=hare?43:lion?51:64;M(-34,-93);B(-b,-70,-b-24,23,0,23);B(b+24,23,b,-70,34,-93);cairo_fill(c);
   grad(-67,79,0xfff6d6,cream);oval(2,-21,b*.64,39);pop();
  }
- D hx=fawn?43:lean*88,hy=(fawn?-164:hare?-150:-166)+3*sin(t*3+kind);
- push(hx,hy,lean+.04*sin(t*2));
+ D hx=fawn?43:lean*88+turn*5,hy=(fawn?-164:hare?-150:-166)+3*sin(t*3+kind)+mouth*2;
+ push(hx,hy,lean+tilt+.04*sin(t*2+kind));
  if(lion){
   for(int j=0;j<17;j++){push(0,0,tau*j/17+.026*sin(4*t+j));grad(-90,80,0xff7530,0x902034);M(-27,-32);B(-41,-69,-8,-72,9,-92);B(5,-72,33,-50,24,-27);cairo_fill(c);pop();}
   grad(-75,151,0xdb4921,0x862030);oval(0,1,73,74);
  }
  for(int j:{-1,1}){
-  push(j*(hare?24:44),-37,j*(hare?.27:fawn?.98:.51)+.13*sin(4*t+j)+hop*.005);
+  push(j*(hare?24:44),-37,j*(hare?.27:fawn?.98:.51)+.13*sin(4*t+j)+.28*gait);
   D h=hare?59:fawn?32:23;
   grad(-2*h,2*h,k,shade);oval(0,9-h,21,h+4);oval(0,8-h,12,h*.77,hare?0xff94aa:0xe58063);pop();
  }
  grad(-57,121,k,shade);oval(0,0,fawn?50:61,56);
+ col(0xfff6d5,.16);oval(-16,-39,22,7,-1,-.3);
+ if(kind==0)for(int j:{-1,1})oval(39*j,6,18,16,0xbe6444);
+ push(look,0);
  if(fawn)for(int i=-1;i<=1;i++)oval(i*10,-37+abs(i)*4,3,6,cream);
  if(lion||hare){for(int j=0;j<3;j++)oval(-10+j*10,-51,9,16,k,-.6+j*.4);}
  for(int j:{-1,1}){
-  D blink=1-.96*pow(max(0.,cos(t*2.57+kind)),82);
+  D blink=1-.96*pow(max(0.,cos(t*2.57+kind*2.3+1.7)),82);
   oval(j*36,15,11,6,hare?0xffadb6:0xf6825c);
   push(j*22,-7);cairo_scale(c,1,blink);
-  oval(0,0,14,18,0xfffce9);grad(-12,25,0x181336,0x994227);oval(3,1,10.5,14);oval(3,0,8,11,0x201633);oval(6,-6,4,4,0xffffff);oval(0,5,2,2,0xffce89);pop();
+  oval(0,0,14,18,0xfffce9);cairo_translate(c,clamp(look*.38,-6.,.6),-abs(tilt)*18);grad(-12,25,0x181336,0x994227);oval(3,1,10.5,14);oval(3,0,8,11,0x201633);oval(6,-6,4,4,0xffffff);oval(0,5,2,2,0xffce89);pop();
   oval(j*23,-30+2*sin(t*5),10,3,0x54263a,j*(rescue&&fawn&&haul<.8?.45:.09));
  }
  grad(9,44,0xfffdf0,cream);oval(0,28,34,23);
@@ -139,20 +218,38 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  if(hare)oval(0,35,5,4,0xffffff);
  for(int j:{-1,1})oval(j*11,22,15,10,cream);
  oval(0,15,hare?8:13,8,hare?0xec647f:0x391f30);oval(-3,12,4,2,0xffcfd2);
- pop();
+ if(hare)for(int j:{-1,1})for(int n=0;n<3;n++){
+  M(22*j,23+n*3);L(53*j,18+8*n);stroke(0xba8791,1.25);
+ }
+ pop();pop();
  if(!fawn){
   for(int j:{-1,1}){
-   D px=j*58-14*gait*j,py=-42+5*sin(t*4+j);
+   D px=j*(58-11*turn)+17*gait*j,py=-42+5*sin(t*4+j)-9*turn;
+   if(setting==1&&kind==0&&j*face==-1){
+    D reach=eased((t-1.5)/.4)*(1-eased((t-2.4)/.55));
+    px+=j*23*reach;py-=76*reach;
+   }
    if(action==3){px=j*(39-clap*25);py=eat?-89-28*sin(t*6):-73+4*w;}
    if(pulling){px=48+j*25;py=-77;}
    if(rescue&&hare&&j==1){px=85;py=-95+9*w;}
-   M(j*40,-94);L(px,py);stroke(shade,31);M(j*40,-95);L(px,py);stroke(k,25);
+   D shoulder=j*(40-turn*13);
+   limb(shoulder,-94,(shoulder+px)/2+j*6,(py-94)/2+6,px,py,26,k,shade);
+   oval(shoulder,-94,13,12,k);
    
    grad(py-15,32,k,shade);oval(px,py,17,17);oval(px,py,9,8,cream);if(eat&&j==1)fruit(px,py-14,kind);
   }
  }
  pop();
- if(fawn&&rescue&&haul<.5){col(0x985036,1-eased(haul*2));oval(x,653,89,43);oval(x,620,68,5,0xe19753);}
+ if(fawn&&rescue&&haul<.5){
+  D opacity=1-eased(haul*2);
+  col(0x985036,opacity);oval(x,650,82,41);
+  for(int i=0;i<4;i++)ring(x,620,51+fmod(t*42+i*13,50.),opacity*.28);
+  for(int i=0;i<13;i++){
+   D q=fmod(t*1.55+i*.33,1.);
+   col(0xb36941,(1-q)*opacity);
+   oval(x+(i%2?1:-1)*(38+59*q),625-(90+i*7)*q*(1-q),3,6);
+  }
+ }
 }
 void forest_props(int mode,D t,D u){
  phase=u;
@@ -178,6 +275,7 @@ void vine(){
  for(int j=0;j<5;j++)blade(307+j*37+loadShift(),558,1.93,.26,0x84cf39,0x377836);
 }
 void world_background(D t,int mode){
+ setting=mode;
  if(mode<4){forest_background(t,mode);return;}
  grad(0,720,0x8bcbe8,0xffe9ba);cairo_paint(c);
  oval(1050,95,55,55,0xffefb0);
@@ -189,17 +287,23 @@ void world_background(D t,int mode){
 }
 void world_actor(int kind,D x,D y,D s,D t,D mouth,int action){
  if(kind<5){forest_animal(kind,x,y,s,t,mouth,action);return;}
- push(x,y,0,s);col(0x263e30,.25);oval(0,4,75,12);
+ col(0x263e30,.25);oval(x,y+4,75*s,12*s);
+ push(x,y-pose.height,0,s);cairo_scale(c,face,1);
  if(kind==5){
- for(int j:{-1,1}){push(j*19,-62,j*.28*sin(t*6)*(action==4));grad(0,65,0x526d94,0x263b60);oval(0,30,14,38);oval(8,64,21,9,0x44362e);pop();}
+ for(int j:{-1,1}){
+  auto step=pose.feet[j>0];D hip=j*20;
+  D fx=hip+sideways*step.offset/s,fy=-7+(pose.height+vertical*step.offset-step.lift)/s;
+  limb(hip,-69,hip+9+.5*(fx-hip),-36,fx,fy,23,0x526d94,0x263b60);
+  oval(fx+7,fy,20,9,0x44362e);
+ }
  grad(-150,100,0x79b9c7,0x346b83);M(-35,-145);B(-48,-120,-35,-80,-29,-62);L(29,-62);B(35,-90,48,-120,35,-145);fill(0x568ea6);
- for(int j:{-1,1}){push(j*35,-135,j*(.25+.35*sin(t*6)*(action==4)));grad(0,75,0xf3c9a3,0xb77b5d);oval(0,28,11,34);pop();}
+ for(int j:{-1,1}){push(j*35,-135,j*(.22-.57*pose.stride));grad(0,75,0xf3c9a3,0xb77b5d);oval(0,28,11,34);pop();}
  grad(-220,90,0xffdfb9,0xc58a67);oval(0,-180,39,45);M(-38,-180);B(-55,-240,45,-244,40,-177);B(20,-211,-10,-205,-38,-180);fill(0x49382e);
  for(int j:{-1,1}){oval(j*14,-181,8,10,0xfff9ec);oval(j*14+2,-181,4,6,0x302c28);}oval(0,-159,10,2+6*mouth,0x884b45);
  }else{
  grad(-100,100,0xe9a357,0x9c3e32);M(-105,-15);L(-105,-55);L(-55,-67);L(-25,-108);L(48,-108);L(78,-65);L(108,-50);L(108,-15);cairo_fill(c);
  M(-45,-67);L(-19,-98);L(15,-98);L(15,-67);fill(0xb9e2ed);M(23,-98);L(43,-98);L(65,-67);L(23,-67);fill(0x9fc8dc);
- for(int j:{-1,1}){push(j*65,-13,t*5);oval(0,0,25,25,0x30343a);oval(0,0,13,13,0xaeb9bc);oval(0,0,3,11,0x5a646c);pop();}
+ for(int j:{-1,1}){push(j*65,-13,travel*tau*2);oval(0,0,25,25,0x30343a);oval(0,0,13,13,0xaeb9bc);oval(0,0,3,11,0x5a646c);pop();}
  }
  pop();
 }

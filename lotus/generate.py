@@ -3,6 +3,7 @@ import json, pathlib, subprocess, tempfile, sys, math
 from voice import audio
 from mix import envelope, atmosphere
 from plan import plan
+from staging import drawing_source, stage
 ROOT=pathlib.Path(__file__).resolve().parent
 def number(v,lo,hi):
     if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi: raise ValueError("Invalid numeric parameter")
@@ -39,32 +40,27 @@ def render(script,out,frames=False):
                 source=source.replace("lotus(244,563", "".join(fish)+"lotus(244,563")
             if background in modes:
                 mode=modes[background]
-                prefix="double voiceLevel=0;\n"+original.split("int main(){")[0]+(ROOT/"forest.hpp").read_text()
-                prefix=prefix.replace("14+4*w,30,17","14+12*voiceLevel,30,17+10*voiceLevel")
+                prefix=drawing_source(original)
+                perches=[]
+                rescue="true" if scene.get("rescue") else "false"
                 levels=envelope(speech,round(duration*30))
                 prefix+="\nD levels[]={"+",".join(map(str,levels))+"};\n"
                 cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4,"human":5,"car":6}
                 actors=[]
                 for a in scene.get("actors",[]):
                     kind=cast[a["type"]]
-                    x=number(a["x"],-200,1480); y=number(a["y"],0,720); scale=number(a.get("scale",1),.1,3)
-                    dx=number(a.get("dx",0),-1000,1000); dy=number(a.get("dy",0),-720,720)
                     action={"idle":0,"hop":1,"pull":2,"clap":3,"walk":4,"drive":4}[a.get("action","idle")]
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
                     mouth=f"(({active})?levels[i]:0)"
-                    travel=max(0.5,math.hypot(float(dx),float(dy))/(465 if kind==3 else 190))
-                    start=number(a.get("start",0),0,duration)
-                    direction=number(a.get("face",-1 if float(dx)<0 else 1),-1,1)
-                    if abs(float(direction))!=1: raise ValueError("face must be -1 or 1")
-                    progress=f"clamp((t-{start})/{travel},0.,1.)"
-                    actors.append(f"if(t>={start}){{travel={progress};face={direction};world_actor({kind},{x}+{dx}*{progress},{y}+{dy}*{progress},{scale},t,{mouth},{action});}}")
-                rescue="true" if scene.get("rescue") else "false"
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};world_background(t,{mode});forest_props({mode},t,u);"+"".join(actors)+"vine();foreground(t);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    perch, actor = stage(a,kind,action,mouth,mode,rescue=="true",number)
+                    perches.append(perch)
+                    actors.append(actor)
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};world_background(t,{mode});forest_props({mode},t,u);"+"".join(perches+actors)+"vine();foreground(t);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
             exe=tmp/"lake"; clip=tmp/f"{i}.mp4"
-            subprocess.run(["g++","-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
+            subprocess.run(["g++","-O0" if frames else "-O3",str(cpp),"-l:libcairo.so.2","-o",str(exe)],check=True)
             with subprocess.Popen([str(exe)],stdout=subprocess.PIPE) as p:
                 if frames:
                     subprocess.run(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","bgra","-s","1920x1080","-i","pipe:0","-vf","scale=640:360,tile=2x2",str(out/f"{i}.png")],stdin=p.stdout,check=True)

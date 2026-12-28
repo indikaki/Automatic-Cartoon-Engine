@@ -32,3 +32,11 @@ Repeat the numbered heading, visual line and dialogue lines for each scene. Engl
 ## Check without rendering
 
 Run `python lotus/batch.py check lotus/stories/forest-friends.json` to inspect the plan. Run `python -m unittest discover -s tests -v` for the automation tests. Neither command needs media tools or models. Validation checks the script structure and supported parameters. Speech duration and actual rendering are checked only during generation.
+
+## Movement in forest scenes
+
+* The story renderer uses the original Lotus bird paths. A parrot flies to a branch and folds its wings. Its target is computed from x + dx and y + dy, adjusted for headroom. The mud rescue includes a timed dive and return. Passing birds are scenery, independent of speaking roles.
+* Use walk, dx and dy for a ground path. Negative dx moves left. The walking cycle places alternating feet using distance and character scale. Hop uses push-off, airtime and landing. The actor faces the travel direction while moving. Turn and ear movement are procedural.
+* The waterfall bear approaches the hive and the rescue team walks into place when their script has no displacement. The supplied x and y in these cases are their destinations.
+* For text scripts the planner recognizes walk and ඇවිද, with directions left and වමට. Direction keywords apply to the scene. Use JSON for individual paths. This is a 2D rig with limited viewing angles.
+* Tests compile story poses and check foot contacts, finished hops and branch touchdown with C++17. They do not produce a movie.

@@ -61,7 +61,11 @@ def plan(script):
             if scene["background"] in FOREST:
                 if kind not in ("bear","rabbit","lion","parrot","deer","human","car"): raise ValueError("Unsupported forest character: "+kind)
                 a={"type":kind,"speaker":name,"x":180+i*min(200,900/max(1,len(found))),"y":250 if kind=="parrot" else 630,"scale":.8 if kind in ("rabbit","parrot") else 1}
-                if kind=="human": a["action"]="walk";a["dx"]=150
+                walking=any(w in visual for w in ("ඇවිද","ඇවිදි","යනවා","walk","walking"))
+                if kind=="human" or (walking and kind in ("bear","rabbit","lion","deer")):
+                    left="වමට" in visual or "left" in visual
+                    a["action"]="walk"
+                    a["dx"]=-min(240,a["x"]-100) if left else min(240,1150-a["x"])
                 if kind=="car": a["action"]="drive";a["dx"]=min(700,1140-a["x"]);a["y"]=650
                 if kind=="parrot": a["dx"]=min(350,1130-a["x"])
                 if kind=="rabbit" and any(x in visual for x in ("පැන","පනි","hop","jump")): a["action"]="hop";a["dx"]=100

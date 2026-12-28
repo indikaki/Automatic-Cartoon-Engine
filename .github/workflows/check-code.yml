@@ -2,7 +2,7 @@ name: Check script automation
 on:
   push:
     branches: [main]
-    paths: ['lotus/*.py', 'tests/**', '.github/workflows/check-code.yml', '.github/workflows/generate.yml']
+    paths: ['lotus/*.py', 'lotus/*.hpp', 'lotus/*.cpp', 'tests/**', '.github/workflows/check-code.yml', '.github/workflows/generate.yml']
   workflow_dispatch:
 permissions:
   contents: read
