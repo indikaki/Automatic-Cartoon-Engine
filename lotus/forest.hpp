@@ -66,6 +66,7 @@ void foreground(D t){
  for(int i=0;i<32;i++){D x=rnd()*1280+20*sin(t+i),y=175+rnd()*420+13*sin(2*t+i);col(0xfffb8e,.4+.39*sin(3*t+i));oval(x,y,2,2);}
 }
 D phase,travel,face;
+D propReach=0,propHeight=0;
 bool rescue;
 D pullTime(){return eased((phase-.54)/.33);}
 D loadShift(){return -53*pullTime()+7*sin(phase*65)*sin(pullTime()*3.14159);}
@@ -349,6 +350,10 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
    if(rescue&&hare&&j==1){
     D guide=eased((phase-.08)/.07)*(1-eased((phase-.84)/.1));
     px+=(85-px)*guide;py+=(-95+9*w-py)*guide;
+   }
+   if(propReach>0 && j==1 && turn==0 && action!=3){
+    px+=(77-px)*propReach;
+    py+=((propHeight-y)/s-py)*propReach;
    }
    D shoulder=j*(40-profile*24);
    if(j>0){px+=(16+28*gait-px)*profile;}

@@ -1,6 +1,7 @@
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
 import json, pathlib, subprocess, tempfile, sys, math
 from voice import audio
+from direction import direction
 from mix import envelope, atmosphere
 from plan import plan
 from staging import drawing_source, stage, attention_track, camera, preview_dialogue
@@ -45,6 +46,8 @@ def render(script,out,frames=False):
                 rescue="true" if scene.get("rescue") else "false"
                 if frames:
                     cues=preview_dialogue(scene,duration)
+                framing,track,objects=direction(scene,mode,cues)
+                prefix+=(ROOT/"direction.hpp").read_text()
                 levels=envelope(speech,round(duration*30))
                 if frames:
                     levels=[.58]*len(levels)
@@ -58,8 +61,16 @@ def render(script,out,frames=False):
                     mouth=f"(({active})?levels[i]:0)"
                     perch, actor = stage(a,kind,action,mouth,mode,rescue=="true",number)
                     perches.append(perch)
-                    actors.append(attention_track(a, scene, cues) + actor)
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};{camera(scene,mode)}world_background(t,{mode});forest_props({mode},t,u);"+"".join(perches+actors)+"vine();foreground(t);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    focus=""
+                    if track and kind!=3 and scene["beat"] in (1,2,5,6):
+                        focus="acting.targetX=ox;acting.targetY=oy;acting.weight=1;"
+                        if scene["beat"]==2:focus+="acting.alarm=eased(t/.48);"
+                        if scene["beat"] in (5,6):focus+="acting.joy=.68*eased(t/1.9);"
+                        if kind!=4 and ((scene["beat"]==1 and scene["prop"]=="kite") or (scene["beat"] in (5,6) and a.get("face")==-1)):
+                            height=583 if scene["prop"]=="ball" else 541 if scene["prop"]=="kite" else 514
+                            focus+=f"propReach=eased(t/.48);propHeight={height};"
+                    actors.append(attention_track(a, scene, cues) + "propReach=0;" + focus + actor)
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};{framing}world_background(t,{mode});forest_props({mode},t,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(t);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
