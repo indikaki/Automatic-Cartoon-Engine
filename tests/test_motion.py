@@ -84,3 +84,18 @@ int main(){
             path=Path(folder)/"acting"
             subprocess.run(["g++","-std=c++17","-x","c++","-","-o",str(path)],input=test,text=True,check=True)
             subprocess.run([str(path)],check=True)
+
+    def test_separate_instructions(self):
+        for visual in ("forest bear walks right, rabbit hops left",
+                       "කැලෑවේ වලසා දකුණට ඇවිදිනවා. හාවා වමට පනිනවා"):
+            cast = {a["type"]:a for a in plan(parse(visual))["scenes"][0]["actors"]}
+            self.assertLess(cast["rabbit"]["dx"],0)
+            self.assertGreater(cast["bear"]["dx"],0)
+            self.assertEqual(cast["rabbit"]["action"],"hop")
+            self.assertEqual(cast["bear"]["action"],"walk")
+
+    def test_depth_direction(self):
+        for visual,sign in (("forest deer walks away",-1),("forest lion walks toward camera",1)):
+            actor=plan(parse(visual))["scenes"][0]["actors"][0]
+            self.assertEqual(actor["dx"],0)
+            self.assertGreater(actor["dy"]*sign,0)

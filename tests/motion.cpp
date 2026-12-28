@@ -25,4 +25,33 @@ int main(){
   auto p=land(1360,295,720,220,u);
   assert(near(p.x,720)&&near(p.y,220)&&near(p.fold,1));
  }
+
+ for(double dx:{-180.,180.}){
+  auto start=heading(.12,2,dx,0,1);
+  assert(start.time==0&&near(start.side,.5));
+  auto moving=heading(1,2,dx,0,1);
+  assert(near(moving.side,1)&&moving.sign*dx>0);
+  assert(heading(2.6,2,dx,0,1).moving==0);
+ }
+ assert(heading(1,2,0,-140,1).back==1);
+ assert(heading(1,2,0,140,1).back==0);
+ for(double d:{25.,190.,437.})for(double s:{.75,1.,1.32}){
+  double old[4]={},lift[4]={};
+  for(int i=0;i<=1800;i++){
+   double u=i/1800.;
+   auto body=quadruped(u,d,s);
+   int grounded=0;
+   for(int leg=0;leg<4;leg++){
+    auto f=paw(u,d,s,leg,body.progress*d);
+    double x=body.progress*d+f.offset;
+    if(f.lift<1e-10){
+     grounded++;
+     if(lift[leg]<1e-10)assert(near(x,old[leg]));
+    }
+    old[leg]=x;lift[leg]=f.lift;
+    if(i==1800)assert(near(x,d)&&near(f.lift,0));
+   }
+   assert(grounded>=3);
+  }
+ }
 }

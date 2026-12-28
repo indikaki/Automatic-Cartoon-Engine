@@ -52,3 +52,43 @@ inline Flight land(double x,double y,double tx,double ty,double time){
             smooth((u-.77)/.23)};
 }
 }
+
+namespace motion {
+// Rotate while stationary. Keep a stable profile through the entire stride.
+struct Heading {
+    double time, side, back, moving, sign;
+};
+inline Heading heading(double age,double duration,double dx,double dy,double rest){
+    double distance=std::hypot(dx,dy);
+    if(distance<.001)return {unit(age/duration),0,0,0,rest};
+    double lead=.24, end=duration+lead;
+    double amount=smooth(age/lead)*(1-smooth((age-end)/.32));
+    double side=std::abs(dx)/distance;
+    double rear=smooth((-dy/distance-.32)/.55);
+    return {unit((age-lead)/duration),side*amount,rear*amount,amount,
+            dx!=0 ? (dx<0?-1.:1.) : rest};
+}
+
+// Each paw swings through a different fraction of the cycle. Its world
+// anchor is constant for the remainder, including acceleration/deceleration.
+inline Foot paw(double time,double distance,double scale,int index,double root){
+    if(distance<.001)return {};
+    constexpr double starts[]={0,.50,.25,.75};
+    int cycles=std::max(1,int(std::ceil(distance/(46*scale))));
+    double clock=unit(time)*cycles;
+    int cycle=std::min(cycles-1,int(clock));
+    double u=unit((clock-cycle-starts[index])/.25);
+    double anchor=distance*(cycle+smooth(u))/cycles;
+    double wave=std::sin(pi*u);
+    return {anchor-root,scale*14*wave*wave};
+}
+inline Pose quadruped(double time,double distance,double scale){
+    Pose p;
+    int cycles=std::max(1,int(std::ceil(distance/(46*scale))));
+    double clock=unit(time)*cycles;
+    p.progress=unit(time)-.08*std::sin(2*pi*clock)/cycles;
+    p.height=scale*3*std::pow(std::sin(2*pi*clock),2);
+    p.stride=std::sin(2*pi*clock);
+    return p;
+}
+}

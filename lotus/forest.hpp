@@ -73,18 +73,26 @@ void fruit(D x,D y,int n){
  push(x,y);blade(0,-10,.92,.16,0xacde40,0x12793e);grad(-13,28,0xffc552,n%2?0xdf2145:0xff691c);oval(0,0,14,14);oval(-5,-6,4,2,0xffedbf,-1);pop();
 }
 motion::Pose pose;
-D sideways,vertical,attention;
+D sideways,vertical,attention,pathLength;
+motion::Heading heading;
 int setting;
 void set_motion(int kind,int action,D elapsed,D duration,D dx,D dy,D scale,D facing){
  D time=motion::unit(elapsed/duration),distance=hypot(dx,dy);
+ pathLength=distance;
+ heading=motion::heading(elapsed,duration,dx,dy,facing);
  pose={};face=facing;
- attention=eased((elapsed-duration)/.32);
+ attention=eased((elapsed-duration-.24)/.32);
  if(kind==3||kind==6)pose.progress=time;
- else if(action==1)pose=motion::hop(time,distance,scale);
- else pose=motion::walk(time,distance,scale);
+ else{
+  time=heading.time;
+  face=heading.sign;
+  if(action==1)pose=motion::hop(time,distance,scale);
+  else if((kind==2||kind==4)&&distance>.001)pose=motion::quadruped(time,distance,scale);
+  else pose=motion::walk(time,distance,scale);
+  pose.turn=heading.moving;
+ }
  travel=pose.progress;
- if(dx!=0&&time<1)face=dx<0?-1:1;
- if((kind==6||kind==4)&&dx!=0)face=dx<0?-1:1;
+ if(kind==6&&dx!=0)face=dx<0?-1:1;
  sideways=distance?dx/face/distance:0;
  vertical=distance?dy/distance:0;
 }
@@ -132,7 +140,7 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  bool hare=kind==1,lion=kind==2,fawn=kind==4;
  D haul=pullTime();
  if(kind==3){push(x,y);cairo_scale(c,face,1);voiceLevel=mouth;bird(0,0,s,t,false);voiceLevel=0;pop();return;}
- bool pulling=action==2&&phase>.35&&phase<.94;
+ bool pulling=action==2&&phase>.35&&phase<.94&&pose.turn==0;
  bool eat=action==3&&phase<.3;
  D clap=action==3&&!eat?.5+.5*cos(13*t):0;
  D w=sin(10*t),gait=pose.stride;
@@ -169,7 +177,7 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  }
  if(setting==3&&!rescue)yaw=face*tanh((640-x)/170.)*.65;
  if(setting==0&&hare) {yaw=face*.8; pitch=-.75;}
- if(turn>0)yaw=yaw*(1-turn)+turn;
+ if(turn>0)yaw=yaw*(1-turn)+heading.side;
  D focusX=face*tanh((tx-x)/145.),focusY=tanh((ty-y+160*s)/170.);
  yaw+=(focusX-yaw)*strength;
  pitch+=(focusY-pitch)*strength;
@@ -181,51 +189,109 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  look=yaw*(fawn?8:11);
  tilt+=pitch*.13+yaw*.04+gesture*.052;
  lean+=.025*gesture+.019*sin(t*1.6+kind);
- if(lion){D ty=-75+18*sin(t*4);M(-26,-48);B(-106,15,-75,ty-21,-108,ty);stroke(k,9);oval(-108,ty,12,21,0xae3925,-.7);}
- if(hare)oval(-45,-51,20,18,0xffffff);
- if(fawn){
-  oval(-59,-93,27,12,cream,.68+.26*sin(t*5));
-  for(int j=0;j<4;j++){
-   auto step=pose.feet[(j==0||j==3)?0:1];
-   D hip=(j<2?-35:31)+12*(j%2);
-   D fx=hip+step.offset*sideways/s,fy=-6+(hop+step.offset*vertical-step.lift)/s;
-   if(rescue){fx+=gait*(j%2?9:-9);fy-=abs(gait)*6;}
-   limb(hip,-81,hip+(j<2?-8:7)+.45*(fx-hip),-42,fx,fy,12,j%2?k:shade,shade);
-   oval(fx+2,fy,10,7,0x422338);
+ // Separate near and far contact lanes. Project the spine along the path.
+ D quad=lion?heading.moving:0;
+ D profile=heading.side;
+ D rear=heading.back;
+ D spine=fawn?1-.77*heading.moving*(1-abs(sideways)):profile;
+ D q=lion?quad:(fawn?1:0);
+ D reach=lion?45:36;
+ D depth=heading.moving*vertical;
+ if(lion){
+  D ty=-75+18*sin(t*4);
+  M(-26-16*profile,-48);B(-106,15,-75,ty-21,-108,ty);
+  stroke(k,9);oval(-108,ty,12,21,0xae3925,-.7);
+ }
+ if(hare&&rear<.5)oval(-45,-51,20,18,0xffffff);
+ auto leg=[&](int i){
+  bool front=i>=2,near=i%2;
+  D lane=near?1:-1;
+  auto step=motion::paw(heading.time,pathLength,s,i,travel*pathLength);
+  D hip=(front?1:-1)*reach*spine+lane*(7+13*abs(depth));
+  D ground=(front?1:-1)*depth*23+(near?0:-7);
+  D fx=hip+step.offset*sideways/s;
+  D fy=ground+(hop+step.offset*vertical-step.lift)/s-(lion?9:6);
+  D start=-79+(front?1:-1)*depth*15;
+  if(fawn&&rescue){fx+=gait*(near?9:-9);fy-=abs(gait)*6;}
+  if(lion){
+   D home=front?lane*47:lane*26;
+   hip=home+(hip-home)*quad;
+   fx=home+(fx-home)*quad;
+   fy=front?-46+(fy+46)*quad:fy;
+   start=(front?-92:-52)*(1-quad)+start*quad;
   }
-  grad(-120,70,k,shade);oval(0,-85,60,35);oval(32,-111,25,49,k,.32);
-  oval(46,-107,13,42,cream,.28);
-  for(int j=0;j<8;j++)oval(-44+j*8,-98+7*sin(j*2),3.5,3,cream);
- }else{
+  D knee=hip+(front?7:-8)+.32*(fx-hip);
+  D width=lion?24:12;
+  int fur=near?k:shade;
+  limb(hip,start,knee,(start+fy)*.5,fx,fy,width,fur,shade);
+  if(lion){
+   grad(fy-12,22,near?0xffce58:0xc45a1c,shade);oval(fx+4,fy,18,10);
+   for(int n=0;n<3;n++)oval(fx+5+n*5,fy+3,1.5,3,cream);
+  }else oval(fx+2,fy,10,7,0x422338);
+ };
+ if(fawn||quad>0){
+  leg(0);leg(2);
+  if(fawn)oval(-57*spine,-93,27,12,cream,.68+.26*sin(t*5));
+  grad(-125,83,k,shade);
+  oval(0,-83,44+(lion?27:16)*spine,36+8*quad);
+  if(rear<.5)oval(8*spine,-64,33+13*spine,14,cream);
+  leg(1);leg(3);
+  if(lion){
+   grad(-111,80,k,shade);oval(45*spine+7,-78+depth*15,18,27);
+  }
+  grad(-118,68,k,shade);oval(-reach*spine+7,-80,lion?28:19,lion?33:24);
+  if(fawn){
+   oval(32*spine,-111,25,49,k,.32*spine);
+   oval(46*spine,-107,13,42,cream,.28*spine);
+   for(int j=0;j<8;j++)oval((-44+j*8)*spine,-98+7*sin(j*2),3.5,3,cream);
+  }
+ }
+ if(!fawn&&!quad){
   for(int j:{-1,1}){
    auto step=pose.feet[j>0];
-   D hip=j*26;
+   D hip=j*(26-20*profile);
    D fx=hip+step.offset*sideways/s,fy=-9+(hop+step.offset*vertical-step.lift)/s;
-   if(action==1){fx=hip-17*gait;fy=-9-13*turn;}
-   limb(hip,-52,hip+7+turn*8+.45*(fx-hip),-29,fx,fy,29,k,shade);
+   if(action==1){
+    fx=hip-19*gait;
+    fy=-9-13*min(1.,hop/(20*s));
+   }
+   fy-=j<0?7*profile:0;
+   int fur=j<0&&profile>.55?shade:k;
+   limb(hip,-52,hip+7+profile*8+.45*(fx-hip),-29,fx,fy,29,fur,shade);
    push(fx,fy,action==1?.31*gait:0);
-   grad(-12,24,k,shade);oval(6,0,hare?30:23,12);
+   grad(-12,24,fur,shade);oval(6,0,hare?30:23,12);
    for(int n=0;n<3;n++)oval(5+n*6,4,2,4,cream);
    pop();
   }
-  push(0,-42+breath,lean);cairo_scale(c,1-.095*turn,1);grad(-105,130,k,shade);
+  // Swing the far arm behind the chest.
+  if(profile>.01){
+   D px=16+28*gait;
+   limb(13,-94,px*.6,-68,px,-48,23,shade,shade);
+   oval(px,-48,14,15,shade);
+  }
+ }
+ if(!fawn&&quad<.95){
+  push(0,-42+breath,lean);cairo_scale(c,1-.14*profile,1-.62*quad);grad(-105,130,k,shade);
   D b=hare?43:lion?51:64;M(-34,-93);B(-b,-70,-b-24,23,0,23);B(b+24,23,b,-70,34,-93);cairo_fill(c);
-  grad(-67,79,0xfff6d6,cream);oval(2+turn*11,-21,b*.64-turn*6,39);pop();
-  if(hare)rabbitVest(turn);
+  if(rear<.5){grad(-67,79,0xfff6d6,cream);oval(2+profile*25,-21,b*.64-profile*13,39);}
+  pop();
+  if(hare&&rear>.5){grad(-107,84,0x24c7ab,0x096273);oval(0,-64,39,38);}
+  else if(hare){push(15*profile,0);cairo_scale(c,1-.3*profile,1);rabbitVest(turn);pop();}
   if(kind==0)scarf(lean,t);
  }
- D hx=fawn?43:lean*88+turn*5,hy=(fawn?-164:hare?-150:-166)+3*sin(t*3+kind)+mouth*2;
- push(hx+4*yaw,hy+breath+3*gesture+fear*2*sin(21*t),lean+tilt+.04*sin(t*2+kind));
+ if(rear>.5&&hare)oval(0,-47,21,20,0xffffff);
+ D hx=fawn?43*spine:lean*58+profile*(lion?53:15),hy=(fawn?-164:hare?-150:-166)+3*sin(t*3+kind)+mouth*2;
+ push(hx+4*yaw,hy+49*quad+depth*17*q+breath+3*gesture+fear*2*sin(21*t),lean+tilt+.04*sin(t*2+kind));
  cairo_scale(c,1-.059*abs(yaw),1+.02*gesture);
  if(lion){
   for(int j=0;j<17;j++){push(0,0,tau*j/17+.026*sin(4*t+j));grad(-90,80,0xff7530,0x902034);M(-27,-32);B(-41,-69,-8,-72,9,-92);B(5,-72,33,-50,24,-27);cairo_fill(c);pop();}
   grad(-75,151,0xdb4921,0x862030);oval(0,1,73,74);
  }
  for(int j:{-1,1}){
-  push(j*(hare?24:44),-37,j*(hare?.27:fawn?.98:.51)+.13*sin(4*t+j)+.28*gait);
+  push(j*(hare?24:44)*(1-.48*profile)-15*profile,-37+j*profile*5,j*(hare?.27:fawn?.98:.51)+.13*sin(4*t+j)+.28*gait);
   D h=hare?59:fawn?32:23;
   cairo_rotate(c,j*(fear*.49-.11*gesture));
-  grad(-2*h,2*h,k,shade);oval(0,9-h,21,h+4);oval(0,8-h,12,h*.77,hare?0xff94aa:0xe58063);pop();
+  grad(-2*h,2*h,k,shade);oval(0,9-h,21,h+4);if(rear<.5)oval(0,8-h,12,h*.77,hare?0xff94aa:0xe58063);pop();
  }
  // Rounded cheeks and a tapered forehead give each silhouette a distinct profile.
  D width=fawn?48:hare?55:lion?57:61;
@@ -238,7 +304,9 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  B(-69,24,-62,2,-55,-12);B(-50,-39,-33,-58,0,-58);cairo_fill(c);
  M(-54,-10);B(-51,-41,-27,-59,4,-57);B(-29,-54,-45,-36,-54,-10);col(0xffefaf,.58);cairo_fill(c);
  pop();
- push(look,pitch*4);
+ if(rear<.55){
+ push(look*(1-profile)+profile*(fawn?27:34),pitch*4);
+ cairo_scale(c,1-.22*profile,1);
  if(fawn)for(int i=-1;i<=1;i++)oval(i*10,-39+abs(i)*4,3,6,cream);
  if(lion||hare||kind==0){
   push(-5,-50,.04*sin(t*4+kind));
@@ -247,16 +315,23 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
   L(-10,-21);B(7,-15,14,-8,16,4);B(5,11,-9,11,-19,3);cairo_fill(c);pop();
  }
  for(int j:{-1,1}){
+  if(j>0&&profile>.79)continue;
+  push(j<0?profile*6:-profile*4,0);
+  if(j>0)cairo_scale(c,max(.08,1-profile*1.15),1);
   col(hare?0xfa82a2:0xff865c,.63);oval(j*31,15,10,5);
-  cartoonEye(j,kind,yaw,pitch,t,worry,joy,gesture);
+  cartoonEye(j,kind,yaw,pitch,t,worry,joy,gesture);pop();
  }
+ push(profile*12,0);
  muzzle(hare,lion,fawn,cream,max(mouth,fear*(.5+.21*w)),worry,joy,yaw);
  if(hare)for(int j:{-1,1})for(int n=0;n<3;n++){
   M(22*j,23+n*3);L(53*j,18+8*n);stroke(0xba8791,1.25);
  }
  pop();pop();
- if(!fawn){
+ }
+ pop();
+ if(!fawn&&quad==0){
   for(int j:{-1,1}){
+   if(j>0&&profile>.68)continue;
    D px=j*(58-11*turn)+17*gait*j,py=-42+5*sin(t*4+j)-9*turn;
    if(action!=3&&!pulling&&j*yaw>0){
     D wave=gesture*(1-turn);
@@ -266,14 +341,25 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
     D reach=eased((t-1.5)/.4)*(1-eased((t-2.4)/.55));
     px+=j*23*reach;py-=76*reach;
    }
-   if(action==3){px=j*(39-clap*25);py=eat?-89-28*sin(t*6):-73+4*w;}
-   if(pulling){px=48+j*25;py=-77;}
-   if(rescue&&hare&&j==1){px=85;py=-95+9*w;}
-   D shoulder=j*(40-turn*13);
+   if(action==3&&turn==0){px=j*(39-clap*25);py=eat?-89-28*sin(t*6):-73+4*w;}
+   if(action==2&&turn==0){
+    D grip=eased((phase-.31)/.04)*(1-eased((phase-.94)/.045));
+    px+=(48+j*25-px)*grip;py+=(-77-py)*grip;
+   }
+   if(rescue&&hare&&j==1){
+    D guide=eased((phase-.08)/.07)*(1-eased((phase-.84)/.1));
+    px+=(85-px)*guide;py+=(-95+9*w-py)*guide;
+   }
+   D shoulder=j*(40-profile*24);
+   if(j>0){px+=(16+28*gait-px)*profile;}
+   if(j<0){
+    px+=( -12-31*gait-px)*profile;
+    py+=(-45+7*abs(gait)-py)*profile;
+   }
    limb(shoulder,-94,(shoulder+px)/2+j*6,(py-94)/2+6,px,py,26,k,shade);
    oval(shoulder,-94,13,12,k);
    
-   grad(py-15,32,k,shade);oval(px,py,17,17);oval(px,py+3,8,6,cream);
+   grad(py-15,32,k,shade);oval(px,py,17,17);if(profile<.55&&rear<.5)oval(px,py+3,8,6,cream);
    for(int toe=-1;toe<=1;toe++)oval(px+toe*6,py-6+abs(toe)*2,2.3,3,cream);
    if(eat&&j==1)fruit(px,py-14,kind);
   }

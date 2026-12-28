@@ -38,7 +38,7 @@ Run `python lotus/batch.py check lotus/stories/forest-friends.json` to inspect t
 * The story renderer uses the original Lotus bird paths. A parrot flies to a branch and folds its wings. Its target is computed from x + dx and y + dy, adjusted for headroom. The mud rescue includes a timed dive and return. Passing birds are scenery, independent of speaking roles.
 * Use walk, dx and dy for a ground path. Negative dx moves left. The walking cycle places alternating feet using distance and character scale. Hop uses push-off, airtime and landing. The actor faces the travel direction while moving. Turn and ear movement are procedural.
 * The waterfall bear approaches the hive and the rescue team walks into place when their script has no displacement. The supplied x and y in these cases are their destinations.
-* For text scripts the planner recognizes walk and ඇවිද, with directions left and වමට. Direction keywords apply to the scene. Use JSON for individual paths. This is a 2D rig with limited viewing angles.
+* For text scripts the planner recognizes walk and ඇවිද, with directions left and වමට. Separate individual directions with full stops or commas. For example, **කැලෑවේ වලසා දකුණට ඇවිදිනවා. හාවා වමට පනිනවා.** Use ඈතට or away for a rear view and toward for an approach. Use JSON for precise diagonal paths. This is a 2D rig with limited viewing angles.
 * Tests compile story poses and check foot contacts, finished hops and branch touchdown with C++17. They do not produce a movie.
 
 ## Acting and framing
@@ -46,3 +46,8 @@ Run `python lotus/batch.py check lotus/stories/forest-friends.json` to inspect t
 The forest animals react to dialogue timing. Listeners turn their eyes and heads toward the speaking role's planned position. Speaking animals use a small paw gesture when their paws are free. Expression changes use story context and a small set of Sinhala and English keywords. The fawn relaxes as the rescue finishes. The bear wears a red scarf and the rabbit wears a teal vest.
 
 Forest scenes gently zoom toward the group after entrances. Set `"camera": false` in an individual scene to lock the wide shot. The camera uses estimated actor bounds, so review custom character layouts. The still-frame option uses approximate word timing and a fixed speaking mouth pose. Full renders use the recorded speech envelope and measured cue times.
+
+
+## Ground movement
+
+Forest animals turn for 0.24 s before moving and settle for 0.32 s after the path. The bear walks upright. The rabbit can walk or hop. The lion travels on four paws, then stands for gestures. The deer walks on four hooves. Each paw has its own lift and contact timing. The rescue entrance staggers the bear behind the lion unless start is explicit. These are procedural 2D views. Allow clearance between paths and enough scene time for arrival. Custom paths do not have automatic collision avoidance.

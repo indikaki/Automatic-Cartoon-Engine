@@ -36,11 +36,15 @@ def stage(actor, kind, action, mouth, mode, rescue, number):
     distance = math.hypot(dx,dy)
     # Assemble the rescue party on foot before the vine is cast.
     if rescue and kind in (0, 2) and not distance and action == 2:
+        # Stagger the two entrances so the shorter bear stride does not
+        # overtake the lion. Explicit start times still take precedence.
+        if kind == 0 and "start" not in actor:
+            start = "0.58"
         dx = min(x + 100, 270)
         x -= dx
         distance = abs(dx)
     if mode == 1 and kind == 0 and not distance and action == 0 and x > 400:
-        dx = -min(172, 1130 - x) if x < 1130 else 0
+        dx = -min(106, 1130 - x) if x < 1130 else 0
         x -= dx
         distance = abs(dx)
     if kind == 3 and (mode < 4 or mode == 6):
@@ -60,6 +64,8 @@ def stage(actor, kind, action, mouth, mode, rescue, number):
         return perch,f"if(t>={start}){{{call}}}"
     if action == 1:
         duration = max(1,math.floor(distance/(122*scale)+.5))*.62
+    elif kind in (2,4):
+        duration=max(1,math.ceil(distance/(46*scale)))*(.42 if kind==2 else .37)
     elif kind in (3,6):
         duration = max(.45,distance/(465 if kind==3 else 245))
     else:
@@ -140,9 +146,11 @@ def camera(scene, mode):
         else:
             height={"rabbit":320,"lion":270,"bear":265}.get(a["type"],240)
             points.append((x+dx-120*scale,y+dy-height*scale,x+dx+120*scale,y+dy+31*scale))
-            settle=max(settle,start+.235*(1+math.ceil(distance/(35*scale))))
+            settle=max(settle,start+.56+.235*(1+math.ceil(distance/(35*scale))))
+            if a["type"] in ("lion","deer"):
+                settle=max(settle,start+.56+.42*math.ceil(distance/(46*scale)))
             if a.get("action")=="hop":
-                settle=max(settle,start+max(1,round(distance/(122*scale)))*.62)
+                settle=max(settle,start+.56+max(1,math.floor(distance/(122*scale)+.5))*.62)
     if mode==1:
         points.append((269,238,400,378))
     if scene.get("rescue"):
