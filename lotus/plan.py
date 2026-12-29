@@ -45,9 +45,7 @@ def plan(script):
             elif previous and not visual.strip(): scene["background"]=previous
             else: raise ValueError(f"Scene {idx}: specify a supported background")
         previous = scene["background"]
-        if previous in ("city","coast"):
-            scene.setdefault("artwork",previous+".png")
-        if scene.get("artwork") and scene.get("shot","wide") not in ("wide","pair","detail","left","right"):
+        if scene.get("shot","wide") not in ("wide","pair","detail","left","right"):
             raise ValueError(f"Scene {idx}: unknown painted shot")
         if not isinstance(scene.get("dialogue", []), list):
             raise ValueError(f"Scene {idx}: dialogue must be a list")

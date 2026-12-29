@@ -56,7 +56,7 @@ def cast_story(script):
     """Apply defaults once per name. Do not change user-supplied line controls."""
     cast=script.get('voice_cast',{})
     if not isinstance(cast,dict):raise ValueError("voice_cast must map character names to options")
-    allowed={'voice','pitch','rate','mood','style'}
+    allowed={'studio_role','voice','pitch','rate','mood','style'}
     for name,options in cast.items():
         if not isinstance(options,dict) or set(options)-allowed:
             raise ValueError(f"Bad voice options for {name}")
@@ -65,5 +65,13 @@ def cast_story(script):
             name=line.get('speaker','')
             if not isinstance(name,str):raise ValueError("Expected a speaker name")
             for k,v in cast.get(name,{}).items():line.setdefault(k,v)
+            from studio import CAST
+            if not any(k in line for k in ('voice','style','pitch','rate','recording','studio_role')):
+                kind=next((a['type'] for a in scene.get('actors',[]) if a.get('speaker')==name),None)
+                default={'human':'villager','rabbit':'rabbit','bear':'bear'}.get(kind)
+                if name in ('Narrator','කථකයා'): default='narrator'
+                if default: line['studio_role']=default
+            if 'studio_role' in line and line['studio_role'] not in CAST:
+                raise ValueError('Unknown V4 role')
             profile(scene,line)
     return script

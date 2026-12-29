@@ -32,7 +32,12 @@ def audio(scene,tmp,i):
             p=recording(line["recording"])
             fx="aresample=48000,highpass=f=65,alimiter=limit=0.85:level=0:latency=1"
         else:
-            speech(line["text"],model,p)
+            if "studio_role" in line:
+                from studio import render_line
+                render_line(line,p)
+                fx="aresample=48000,highpass=f=65,alimiter=limit=0.85:level=0:latency=1"
+            else:
+                speech(line["text"],model,p)
             # Trim synth padding, preserving internal pauses and quiet consonants.
             fx="silenceremove=start_periods=1:start_duration=0.016:start_threshold=-54dB:start_silence=0.055,areverse,silenceremove=start_periods=1:start_duration=0.016:start_threshold=-54dB:start_silence=0.09,areverse,"+fx
         q=tmp/f"normalized-{i}-{j}.wav"

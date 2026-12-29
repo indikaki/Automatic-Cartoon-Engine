@@ -7,19 +7,15 @@
   "editorial_review": true,
   "voice_cast": {
     "ටිකිරි": {
-      "style": "rabbit",
-      "rate": 1.01,
-      "pitch": 1.055
+      "studio_role": "rabbit"
     },
     "නිමල්": {
-      "style": "human",
-      "rate": 0.97
+      "studio_role": "son"
     }
   },
   "scenes": [
     {
       "background": "city",
-      "artwork": "city.png",
       "story_beat": "hook",
       "duration": 2.7,
       "lead": 0.29,
@@ -65,7 +61,6 @@
     },
     {
       "background": "city",
-      "artwork": "city.png",
       "story_beat": "problem",
       "duration": 3.5,
       "lead": 0.29,
@@ -111,7 +106,6 @@
     },
     {
       "background": "city",
-      "artwork": "city.png",
       "story_beat": "attempt",
       "duration": 3.6,
       "lead": 0.29,
@@ -150,14 +144,13 @@
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "ෂ්... සද්ද කරන්න එපා. බලන්නකෝ!",
+          "text": "හෙමින් කතා කරන්න. දැන් බලන්නකෝ!",
           "mood": "gentle"
         }
       ]
     },
     {
       "background": "city",
-      "artwork": "city.png",
       "story_beat": "twist",
       "duration": 3.9,
       "lead": 0.29,
@@ -203,7 +196,6 @@
     },
     {
       "background": "city",
-      "artwork": "city.png",
       "story_beat": "reveal",
       "duration": 1.6,
       "directed": true,
@@ -220,7 +212,6 @@
     },
     {
       "background": "coast",
-      "artwork": "coast.png",
       "story_beat": "journey",
       "duration": 4,
       "lead": 0.29,
@@ -266,7 +257,6 @@
     },
     {
       "background": "coast",
-      "artwork": "coast.png",
       "story_beat": "question",
       "duration": 3.8,
       "lead": 0.29,
@@ -312,7 +302,6 @@
     },
     {
       "background": "coast",
-      "artwork": "coast.png",
       "story_beat": "payoff",
       "duration": 4.5,
       "lead": 0.29,
@@ -358,7 +347,6 @@
     },
     {
       "background": "coast",
-      "artwork": "coast.png",
       "story_beat": "payoff",
       "duration": 3.4,
       "lead": 0.29,
@@ -397,7 +385,7 @@
       "dialogue": [
         {
           "speaker": "නිමල්",
-          "text": "හා හා! ගෙදරටත් කකුල් තියෙනවා!",
+          "text": "එහෙනම් මේ ගෙදරට කකුලුත් තියෙනවනේ!",
           "mood": "happy"
         }
       ]

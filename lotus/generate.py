@@ -58,7 +58,11 @@ def render(script,out,frames=False):
                 mode=modes[background]
                 prefix=drawing_source(original)
                 art=plate(scene)
+                live=mode in (5,7) and not art
                 background_draw=f"world_background(clockTime,{mode});"
+                if live:
+                    prefix+=(ROOT/"tide.hpp").read_text()
+                    background_draw="tide::shore(clockTime,"+("true" if mode==5 else "false")+");"
                 if art:
                     prefix+=ARTWORK_CPP
                     # Pass the path as a C++ escaped string, never executable script text.
@@ -149,7 +153,7 @@ def render(script,out,frames=False):
                         focus+="acting.targetX=cx;acting.targetY=cy-40;acting.weight=1;"
                     actors.append(f"lipForm=({active})?shapes[i]:0;" + attention_track(a, scene, cues) + "holdReel=false;propReach=0;" + focus + actor)
                 source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}{background_draw}forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
-                if art:
+                if art or live:
                     source=source.replace("vine();foreground(clockTime);","vine();")
             elapsed_frames+=round(duration*30)
             if frames:
