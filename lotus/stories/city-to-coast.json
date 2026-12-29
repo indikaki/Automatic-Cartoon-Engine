@@ -1,0 +1,174 @@
+{
+  "title": "ටිකිරිගේ මුහුදු ගමන",
+  "characters": {
+    "ටිකිරි": "rabbit",
+    "නිමල්": "human"
+  },
+  "scenes": [
+    {
+      "background": "city",
+      "duration": 5,
+      "lead": 0.7,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 350,
+          "y": 630,
+          "scale": 0.85,
+          "action": "hop",
+          "dx": 180,
+          "face": 1
+        },
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 900,
+          "y": 630,
+          "scale": 0.85,
+          "action": "idle",
+          "dx": 0,
+          "face": -1
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "අයියෝ! මං කොහෙද මේ?"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "duration": 5,
+      "lead": 0.7,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 530,
+          "y": 630,
+          "scale": 0.85,
+          "action": "idle",
+          "dx": 0,
+          "face": 1
+        },
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 900,
+          "y": 630,
+          "scale": 0.85,
+          "action": "walk",
+          "dx": 180,
+          "face": 1
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "නිමල්",
+          "text": "අර පැත්තට යමු!"
+        }
+      ]
+    },
+    {
+      "background": "coast",
+      "duration": 5,
+      "lead": 0.7,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 300,
+          "y": 630,
+          "scale": 0.85,
+          "action": "hop",
+          "dx": 240,
+          "face": 1
+        },
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 850,
+          "y": 630,
+          "scale": 0.85,
+          "action": "idle",
+          "dx": 0,
+          "face": 1
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "වාව්! මුහුද!"
+        }
+      ]
+    },
+    {
+      "background": "coast",
+      "duration": 5,
+      "lead": 0.7,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 540,
+          "y": 630,
+          "scale": 0.85,
+          "action": "idle",
+          "dx": 0,
+          "face": 1
+        },
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 850,
+          "y": 630,
+          "scale": 0.85,
+          "action": "idle",
+          "dx": 0,
+          "face": -1
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "නිමල්",
+          "text": "ඉර බහිනකම් ඉමුද?"
+        }
+      ]
+    },
+    {
+      "background": "coast",
+      "duration": 5,
+      "lead": 0.7,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 540,
+          "y": 630,
+          "scale": 0.85,
+          "action": "clap",
+          "dx": 0,
+          "face": 1
+        },
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 850,
+          "y": 630,
+          "scale": 0.85,
+          "action": "clap",
+          "dx": 0,
+          "face": -1
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "හා! අද නම් හරිම ෂෝක්!"
+        }
+      ]
+    }
+  ]
+}
