@@ -226,7 +226,8 @@
           "scale": 1.42,
           "face": -1,
           "action": "walk",
-          "dx": -138
+          "dx": -138,
+          "start": 0.15
         },
         {
           "type": "rabbit",
@@ -236,7 +237,8 @@
           "scale": 1.06,
           "face": 1,
           "action": "hop",
-          "dx": 247
+          "dx": 247,
+          "start": 0.1
         },
         {
           "type": "hermit",
@@ -250,7 +252,7 @@
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "එයා අපිටත් කලින් වෙරළට ඇවිත්!",
+          "text": "අන්න, එයා මුහුද පැත්තට යනවා!",
           "mood": "happy"
         }
       ]
