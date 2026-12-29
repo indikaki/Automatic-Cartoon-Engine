@@ -1,0 +1,39 @@
+name: Gravity Clash Buffer check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gravity-buffer-check.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify TikTok channel without publishing
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          key=os.getenv('BUFFER_API_KEY','').strip()
+          if not key: raise SystemExit('Missing BUFFER_API_KEY')
+          def read(q):
+              req=urllib.request.Request('https://api.buffer.com',json.dumps({'query':q}).encode(),{'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      result=json.load(response)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit('Buffer HTTP '+str(e.code))
+              if result.get('errors'): raise SystemExit('Buffer query failed: '+str(result['errors'][0].get('extensions',{}).get('code','check permissions')))
+              return result['data']
+          orgs=read('{ account { organizations { id } } }')['account']['organizations']
+          for org in orgs:
+              channels=read('{ channels(input:{organizationId:'+json.dumps(org['id'])+'}) { name service isDisconnected } }')['channels']
+              for c in channels:
+                  if c['service'].lower()=='tiktok' and c['name'].lower().lstrip('@')=='gravityclash':
+                      if c['isDisconnected']: raise SystemExit('Reconnect TikTok in Buffer')
+                      print('Verified connected TikTok @gravityclash. Read-only check passed.')
+                      exit(0)
+          raise SystemExit('No matching TikTok channel')
+          PY
