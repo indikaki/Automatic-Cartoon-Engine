@@ -1,0 +1,164 @@
+"""Seeded simulations. Frames sample a single match, including its replay."""
+import random
+from cmath import rect,phase
+from math import pi,cos,sin,tau
+
+modes=['country','knockout','escape','battle','maze','tower','gravity','lava']
+titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING']
+rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA']
+
+def batch(seed):
+    return random.Random(seed).sample(modes,3)
+
+def maze(r):
+    # Two independent runners navigate a common carved maze.
+    start=4+9j
+    graph={start:[]}
+    stack=[start]
+    while stack:
+        z=stack[-1]
+        choices=[a for a in (z+1,z-1,z+1j,z-1j) if 0<=a.real<9 and 0<=a.imag<10 and a not in graph]
+        if not choices:
+            stack.pop()
+            continue
+        q=r.choice(choices)
+        graph[z].append(q)
+        graph[q]=[z]
+        stack.append(q)
+    def center(z):return (z-4-4.5j)*98
+    paths=[]
+    for z in (0j,8+0j):
+        path=[z]
+        while z!=start:
+            z=graph[z][0]
+            path.append(z)
+        paths.append(path)
+    if min(map(len,paths))<18 or abs(len(paths[0])-len(paths[1]))>6:return
+    speeds=[r.uniform(1.6,2.4) for _ in paths]
+    data=[];hits=[]
+    for k in range(6000):
+        p={}
+        for i,path in enumerate(paths):
+            u=k*speeds[i]/120
+            j=int(u)
+            if j>=len(path)-1:
+                p[i]=center(start)
+                data.append(p)
+                return data,[(k/120,i,p[i])],hits,i,graph
+            if j and u-j<speeds[i]/120:hits.append((k/120,center(path[j]),0))
+            p[i]=center(path[j]+(u-j)*(path[j+1]-path[j]))
+        data.append(p)
+
+def simulate(mode,seed):
+    r=random.Random(seed)
+    if mode==4:return maze(r)
+    race=mode==0
+    radius=40 if race else 50
+    p={i:rect(274,i*pi/3+r.uniform(-.1,.1)) for i in range(6)}
+    if race:p={i:145*(i-2.5)+0j for i in range(6)}
+    if mode==3:p={0:-260+0j,1:260+0j}
+    v={i:rect(r.uniform(390,580),r.random()*tau) if not race else r.uniform(-130,130)+100j for i in p}
+    pegs=[complex(x+r.uniform(-25,25),340+390*j+r.uniform(-50,50)) for j in range(15) for x in ([-330,-110,110,330] if j%2 else [-240,0,240])] if race else []
+    bricks={complex(x,y) for x in (-90,0,90) for y in range(-140,141,70)} if mode==5 else set()
+    score=[0]*6
+    data=[];events=[];hits=[];states=[]
+    for k in range(120*32):
+        t=k/120
+        data.append(p.copy())
+        states.append((tuple(score),tuple(bricks)))
+        for i in list(p):
+            if race:v[i]=v[i]*.994+5j
+            if mode==6:v[i]-=p[i]*.005
+            if mode==7:v[i]+=.12j
+            p[i]+=v[i]/120
+            for j in list(p):
+                if j>=i:continue
+                d=p[i]-p[j]
+                if 0<abs(d)<2*radius:
+                    n=d/abs(d)
+                    rel=((v[i]-v[j])*n.conjugate()).real
+                    p[i]+=n*(radius-abs(d)/2)
+                    p[j]-=n*(radius-abs(d)/2)
+                    if rel<0:
+                        v[i]-=rel*n
+                        v[j]+=rel*n
+                        hits.append((t,p[i]-radius*n,0))
+            if race:
+                if abs(p[i].real)>408:
+                    p[i]=complex(408 if p[i].real>0 else -408,p[i].imag)
+                    v[i]=-v[i].conjugate()
+                for z in pegs:
+                    d=p[i]-z
+                    if 0<abs(d)<73:
+                        n=d/abs(d)
+                        p[i]=z+n*73
+                        u=(v[i]*n.conjugate()).real
+                        if u<0:
+                            v[i]-=1.6*u*n
+                            hits.append((t,z,0))
+                if p[i].imag>=5960:
+                    data[-1]=p.copy()
+                    return data,[(t,i,p[i])],hits,i,pegs
+                continue
+            if mode==5:
+                for z in sorted(bricks,key=lambda a:(a.real,a.imag)):
+                    d=p[i]-z
+                    n=d-complex(max(-38,min(38,d.real)),max(-27,min(27,d.imag)))
+                    if 0<abs(n)<50:
+                        n/=abs(n)
+                        v[i]-=2*min(0,(v[i]*n.conjugate()).real)*n
+                        bricks.remove(z)
+                        score[i]+=1
+                        hits.append((t,z,1))
+                        break
+            a=phase(p[i])
+            rim=350 if mode==2 else 396
+            if abs(p[i])>=rim:
+                n=rect(1,a)
+                p[i]=rim*n
+                if mode==2 and cos(a-gate(t))>cos(.27):
+                    data[-1]=p.copy()
+                    return data,[(t,i,p[i])],hits,i,states
+                if mode==3 and (-1)**i*cos(a)>.91:
+                    score[i]+=1
+                    hits.append((t,p[i],1))
+                    p[i]=(-1)**i*(-220+0j)
+                    v[i]=rect(490,r.random()*tau)
+                else:
+                    v[i]-=2*max(0,(v[i]*n.conjugate()).real)*n
+                    hits.append((t,n*440,0))
+                    if mode==1 and cos(a-gate(t))>cos(.52):
+                        events.append((t,i,p.pop(i)))
+            if mode==6 and abs(p[i])<48+15*t:
+                events.append((t,i,p.pop(i)))
+            if mode==7 and p[i].imag+50>lava(t):
+                events.append((t,i,p.pop(i)))
+            if len(p)==1:
+                data[-1]=p.copy()
+                return data,events,hits,next(iter(p)),states
+            if i in p:v[i]*=max(330,min(710,abs(v[i])))/max(.01,abs(v[i]))
+        if (mode==3 and t>=15) or (mode==5 and (not bricks or t>=18)):
+            w=score.index(max(score))
+            if score.count(score[w])>1 or sum(score)<(4 if mode==3 else 11):return
+            states[-1]=(tuple(score),tuple(bricks))
+            return data,[(t,w,p[w])],hits,w,states
+
+def lava(t):return 520-39*t+24*sin(t*1.7)
+def gate(t):return t*1.55+.037*t*t
+
+def match(mode,seed):
+    r=random.Random(seed)
+    for _ in range(400):
+        s=r.getrandbits(52)
+        result=simulate(mode,s)
+        if not result:continue
+        data,events,hits,w,extras=result
+        last=events[-1][0]
+        if last<6 or last>28:continue
+        if mode in (1,6,7):
+            times=[0]+[a for a,i,z in events]
+            if min(b-a for a,b in zip(times,times[1:]))<last*.032:continue
+        if mode==0 and sorted(z.imag for z in data[-1].values())[-2]<5420:continue
+        if mode==5 and not any(t>last-2 and j for t,z,j in hits):continue
+        return result
+    raise RuntimeError((mode,seed,'no suitable heat'))

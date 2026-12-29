@@ -1,32 +1,40 @@
-name: Gravity Clash 3D Pilot
+name: Gravity Clash Daily
 on:
   push:
-    branches: [marble-gp-render-test]
+    branches: [main, marble-gp-render-test]
     paths: ['gravity_premium/**', '.github/workflows/gravity-premium.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '30 12 * * *'
 permissions:
   contents: read
+concurrency:
+  group: gravity-premium-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  knockout:
+  daily:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      GAME_SEED: ${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-pil python3-numpy
-      - name: Render arena and six marbles with Cycles
-        run: blender -b -t 4 --python-exit-code 1 -P gravity_premium/arena.py
-      - name: Simulate, composite and check the movie
+      - name: Install CPU renderer
         run: |
-          /usr/bin/python3 gravity_premium/knockout.py
-          ffmpeg -v error -xerror -i Gravity-Clash.mp4 -map 0:v -map 0:a -f null -
-          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames,duration Gravity-Clash.mp4
+          sudo apt-get update -qq
+          sudo apt-get install -y blender ffmpeg python3-pil python3-numpy
+      - name: Verify eight games
+        run: /usr/bin/python3 gravity_premium/tests.py
+      - name: Render arena and marbles once
+        run: blender -b -t 4 --python-exit-code 1 -P gravity_premium/arena.py
+      - name: Render three games with stereo effects and validate every frame
+        run: /usr/bin/python3 gravity_premium/batch.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Gravity-Clash-Knockout
-          path: Gravity-Clash.mp4
+          name: Gravity-Clash-${{ github.run_id }}
+          path: output/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7
