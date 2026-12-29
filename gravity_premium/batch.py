@@ -15,7 +15,7 @@ for i,mode in enumerate(selection):
     video=Path(f'{mode}-{key}.mp4')
     streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',video]))['streams']
     v,a=streams
-    assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1080,1920,'60/1',1278)
+    assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames']))==(1080,1920,'60/1',2160)
     assert a['channels']==2 and abs(float(v['duration'])-float(a['duration']))<.04
     subprocess.run(['ffmpeg','-v','error','-xerror','-i',video,'-map','0:v','-map','0:a','-f','null','-'],check=True)
     for path in [video,video.with_suffix('.txt')]:
