@@ -74,8 +74,8 @@
           "y": 611,
           "scale": 1.42,
           "face": -1,
-          "action": "idle",
-          "dx": 0
+          "action": "walk",
+          "dx": -65
         },
         {
           "type": "rabbit",
@@ -115,7 +115,7 @@
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 862,
+          "x": 797,
           "y": 611,
           "scale": 1.42,
           "face": -1,
@@ -129,8 +129,8 @@
           "y": 622,
           "scale": 1.06,
           "face": 1,
-          "action": "idle",
-          "dx": 0
+          "action": "hop",
+          "dx": 65
         },
         {
           "type": "hermit",
@@ -144,7 +144,7 @@
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "හෙමින් කතා කරන්න. දැන් බලන්නකෝ!",
+          "text": "ෂ්! අපි ළඟට ගිහින් බලමු.",
           "mood": "gentle"
         }
       ]
@@ -160,17 +160,17 @@
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 862,
+          "x": 797,
           "y": 611,
           "scale": 1.42,
           "face": -1,
-          "action": "idle",
-          "dx": 0
+          "action": "walk",
+          "dx": -55
         },
         {
           "type": "rabbit",
           "speaker": "ටිකිරි",
-          "x": 405,
+          "x": 470,
           "y": 622,
           "scale": 1.06,
           "face": 1,
@@ -280,8 +280,8 @@
           "y": 622,
           "scale": 1.06,
           "face": 1,
-          "action": "idle",
-          "dx": 0
+          "action": "hop",
+          "dx": 55
         },
         {
           "type": "hermit",
@@ -295,7 +295,7 @@
       "dialogue": [
         {
           "speaker": "නිමල්",
-          "text": "මේ යාළුවා ගෙදර යන්නෙ කීයටද?",
+          "text": "එයාගේ ගෙදර කොහෙද?",
           "mood": "curious"
         }
       ]
@@ -315,13 +315,13 @@
           "y": 611,
           "scale": 1.42,
           "face": -1,
-          "action": "idle",
-          "dx": 0
+          "action": "walk",
+          "dx": -60
         },
         {
           "type": "rabbit",
           "speaker": "ටිකිරි",
-          "x": 405,
+          "x": 460,
           "y": 622,
           "scale": 1.06,
           "face": 1,
@@ -356,7 +356,7 @@
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 862,
+          "x": 802,
           "y": 611,
           "scale": 1.42,
           "face": -1,
@@ -366,7 +366,7 @@
         {
           "type": "rabbit",
           "speaker": "ටිකිරි",
-          "x": 405,
+          "x": 460,
           "y": 622,
           "scale": 1.06,
           "face": 1,
