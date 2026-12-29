@@ -2,27 +2,31 @@ name: Gravity Clash 3D Pilot
 on:
   push:
     branches: [marble-gp-render-test]
-    paths: ['gravity_clash/premium.py', '.github/workflows/gravity-premium.yml']
+    paths: ['gravity_premium/**', '.github/workflows/gravity-premium.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  preview:
+  knockout:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
+        with:
+          persist-credentials: false
+      - run: |
           sudo apt-get update
-          sudo apt-get install -y blender xvfb mesa-utils
-      - name: Render quality preview frames
-        env:
-          PILOT_PREVIEW: '1'
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a blender -b -t 4 --python-exit-code 1 --python gravity_clash/premium.py
+          sudo apt-get install -y blender ffmpeg python3-pil python3-numpy
+      - name: Render arena and six marbles with Cycles
+        run: blender -b -t 4 --python-exit-code 1 -P gravity_premium/arena.py
+      - name: Simulate, composite and check the movie
+        run: |
+          /usr/bin/python3 gravity_premium/knockout.py
+          ffmpeg -v error -xerror -i Gravity-Clash.mp4 -map 0:v -map 0:a -f null -
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames,duration Gravity-Clash.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: Gravity-Clash-3D-Preview
-          path: preview-*.png
+          name: Gravity-Clash-Knockout
+          path: Gravity-Clash.mp4
           if-no-files-found: error
+          retention-days: 7
