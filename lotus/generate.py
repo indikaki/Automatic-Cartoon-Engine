@@ -22,7 +22,7 @@ def render(script,out,frames=False):
         pcm.touch()
         for i,scene in enumerate(scenes):
             background=scene.get("background","lotus_lake")
-            modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3,"village":4,"city":5,"park":6}
+            modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3,"village":4,"city":5,"park":6,"coast":7,"castle":8,"moon":9}
             if background!="lotus_lake" and background not in modes: raise ValueError("Unsupported background")
             speech, seconds, cues=(None,0,[]) if frames else audio(scene,tmp,i)
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
