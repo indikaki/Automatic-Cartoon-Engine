@@ -89,8 +89,8 @@ def render(script,out,frames=False):
                     kind=cast[a["type"]]
                     if kind==7:
                         reveal={"hide":"0","peek":"eased((t-.38)/.62)","wave":"1","walk":"1"}[a.get("action","hide")]
-                        wave=".5+.5*sin(t*11)" if a.get("action")=="wave" else "0"
-                        actors.append(f"hermit(cx,cy,{float(a.get('scale',1))},clockTime,{reveal},4*run*(1-run)*{int(bool(dx or dy))},{wave});")
+                        claw_wave=".5+.5*sin(t*11)" if a.get("action")=="wave" else "0"
+                        actors.append(f"hermit(cx,cy,{float(a.get('scale',1))},clockTime,{reveal},4*run*(1-run)*{int(bool(dx or dy))},{claw_wave});")
                         continue
                     action={"idle":0,"hop":1,"pull":2,"clap":3,"walk":4,"drive":4}[a.get("action","idle")]
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
