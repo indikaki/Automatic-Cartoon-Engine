@@ -55,8 +55,18 @@ def render_line(line, path):
                        input=text+'\n',text=True,check=True,timeout=300)
         with wave.open(str(raw)) as w:
             rate=w.getframerate()
-        subprocess.run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',
-                        f'asetrate={round(rate*ratio)},aresample={rate}',str(path)],check=True)
+            channels=w.getnchannels()
+            width=w.getsampwidth()
+            data=w.readframes(w.getnframes())
+        if width!=2 or channels!=1:
+            raise ValueError('Unexpected Piper PCM format')
+        # Rebuild the WAV with complete PCM frames and a correct data length.
+        clean=raw.with_suffix('.clean.wav')
+        with wave.open(str(clean),'wb') as w:
+            w.setparams((channels,width,rate,0,'NONE','NONE'))
+            w.writeframes(data[:len(data)//(width*channels)*(width*channels)])
+        subprocess.run(['ffmpeg','-v','error','-y','-i',str(clean),'-af',
+                        f'asetrate={round(rate*ratio)},aresample={rate}:osf=flt,volume=0.65,alimiter=limit=0.85:level=false','-c:a','pcm_s16le',str(path)],check=True)
     import array, math
     with wave.open(str(path)) as w:
         pcm=array.array('h',w.readframes(w.getnframes()))
@@ -64,5 +74,5 @@ def render_line(line, path):
             raise ValueError('Expected audible mono V4 speech')
         rms=math.sqrt(sum(x*x for x in pcm)/len(pcm))
         if rms<12 or sum(abs(x)>=32760 for x in pcm)>=.02*len(pcm):
-            raise ValueError('Silent or clipped V4 speech')
+            raise ValueError(f'Silent or clipped V4 speech: role={role}, rms={rms:.1f}, clipped={sum(abs(x)>=32760 for x in pcm)/len(pcm):.3%}')
     print('V4', 'native' if core else 'portable', role, model, style, round(rms),flush=True)
