@@ -33,6 +33,8 @@ def render_line(line, path):
     source=models/f'si_LK-{model}-medium.onnx'
     # Load only an operator-specified installation, never a path from a story.
     core=os.environ.get('LOTUS_V4_CORE')
+    if os.environ.get('LOTUS_REQUIRE_NATIVE_V4') == '1' and not core:
+        raise RuntimeError('Native V4 required: configure LOTUS_V4_CORE before rendering')
     if core:
         spec=importlib.util.spec_from_file_location('voice_studio_v4',core)
         module=importlib.util.module_from_spec(spec)
