@@ -193,6 +193,24 @@ def frame(k):
   for delta in (-16,16):d.ellipse(box(*xy(rect(401,radians(a+delta))),15),'white')
   for n in range(3):
    d.line([xy(rect(397+n*20,radians(a+h))) for h in (-6,0,6)],mint,7)
+ elif mode==10:
+  scores,boards,falling=extra[idx]
+  for player in range(2):
+   left=82+player*480
+   top=445
+   cell=40
+   d.rounded_rectangle((left-12,top-12,left+10*cell+12,top+20*cell+12),16,'#07111e',accent,4)
+   label(left+200,top-45,names[player]+'  '+str(scores[player]),42,colors[player])
+   for row in range(20):
+    for col in range(10):
+     x=left+col*cell;y=top+row*cell
+     d.rectangle((x,y,x+cell,y+cell),outline='#20354b')
+   for col,row,c in list(boards[player])+list(falling[player]):
+    if row<0:continue
+    x=left+col*cell;y=top+row*cell
+    d.rounded_rectangle((x+1,y+1,x+39,y+39),5,colors[c],'#d5eaff',2)
+    d.line((x+5,y+5,x+34,y+5),'white',3)
+    d.line((x+5,y+35,x+34,y+35),'#172338',4)
  elif mode in (3,5,8,9):
   scores,blocks=extra[idx]
   if mode==3:
@@ -234,7 +252,7 @@ def frame(k):
    for j in range(12):
     a1=j*30+q*24
     d.arc(box(520,890,464+q*41),a1,a1+23,c,max(1,int(12*(1-q))))
- for i in live:
+ for i in ([] if mode==10 else live):
   x,y=xy(p[i]-shift)
   if mode==0 and not 416<y<1364:continue
   if mode not in (0,4):paste(im,shadow,x+4,y+9)
@@ -266,10 +284,10 @@ def frame(k):
   label(520,1110,'CHAMPION',78,colors[w])
  label(520,235,title,99 if len(title)<16 else 70,colors[w] if done else 'white')
  label(520,326,sub,47,red if not (rep or done) else mint)
- for i in range(2 if mode in (3,4) else 6):
-  x=435+i*170 if mode in (3,4) else 145+i*145
+ for i in range(2 if mode in (3,4,10) else 6):
+  x=435+i*170 if mode in (3,4,10) else 145+i*145
   d.rounded_rectangle((x-63,1433,x+63,1498),15,'#0a1222',colors[i] if i in live else '#29354b',3)
-  label(x,1464,(names[i]+(' '+str(scores[i]) if mode in (3,5,8,9) else '')) if i in live else '×',32,colors[i] if i in live else '#61718a')
+  label(x,1464,(names[i]+(' '+str(scores[i]) if mode in (3,5,8,9,10) else '')) if i in live else '×',32,colors[i] if i in live else '#61718a')
  msg='WHICH COUNTRY WILL WIN?' if t<4 else 'CHEER FOR YOUR COUNTRY' if t<8 else 'FOLLOW FOR THE NEXT WORLD CUP'
  label(520,1563+int(4*sin(t*5)),msg,36,mint)
  return im
