@@ -11,8 +11,7 @@ from games import match,modes,rules,titles,gate,lava
 mode=modes.index(sys.argv[1])
 data,out,hits,w,extra=match(mode,seed)
 theme=random.Random(seed)
-if mode==0:
- names=theme.sample('FRA ITA GER NED AUT BEL POL UKR JPN'.split(),6)
+names=theme.sample('FRA ITA GER NED AUT BEL POL UKR JPN IND BRA ARG USA CAN GBR LKA AUS KOR ZAF MEX'.split(),6)
 end=14.5
 speed=out[-1][0]/end
 out=[(t/speed,i,z) for t,i,z in out]
@@ -63,16 +62,48 @@ def coat(ball,shift):
  result.putalpha(ball.getchannel('A'))
  return result
 balls=[coat(o,0) for o in balls]
-if mode==0:
- flags=dict(FRA="003594 ffffff ef2434",ITA="009755 ffffff e31f34",GER="141722 f51524 ffd337",NED="b51d34 ffffff 2242ae",AUT="ea1738 ffffff ea1738",BEL="141722 ffd337 ee1634",POL="ffffff d81544",UKR="135ad9 ffdd1a",JPN="ffffff")
+if True:
+ flags=dict(FRA="003594 ffffff ef2434",ITA="009755 ffffff e31f34",GER="141722 f51524 ffd337",NED="b51d34 ffffff 2242ae",AUT="ea1738 ffffff ea1738",BEL="141722 ffd337 ee1634",POL="ffffff d81544",UKR="135ad9 ffdd1a",JPN="ffffff",IND="ff9933 ffffff 138808",BRA="009739",ARG="75aadb ffffff 75aadb",USA="bf0a30 ffffff bf0a30 ffffff bf0a30 ffffff bf0a30 ffffff bf0a30 ffffff bf0a30 ffffff bf0a30",CAN="d80621 ffffff d80621",GBR="012169",LKA="8d153a",AUS="012169",KOR="ffffff",ZAF="de3831 ffffff 007749 ffffff 002395",MEX="006847 ffffff ce1126")
  for i,c in enumerate(names):
   flag=Image.new("RGBA",(256,256),"white")
   draw=ImageDraw.Draw(flag)
   stripes=flags[c].split()
   for j,col in enumerate(stripes):
    a,b=256*j//len(stripes),256*(j+1)//len(stripes)
-   draw.rectangle((a,0,b,256) if c in ('FRA','ITA','BEL') else (0,a,256,b),'#'+col)
+   draw.rectangle((a,0,b,256) if c in ('FRA','ITA','BEL','CAN','MEX') else (0,a,256,b),'#'+col)
   if c=='JPN':draw.ellipse(box(128,128,62),'#e01335')
+  if c=='IND':
+   draw.ellipse(box(128,128,24),outline='#000080',width=4)
+   for j in range(24):draw.line((128,128,128+22*cos(j*tau/24),128+22*sin(j*tau/24)), '#000080',1)
+  if c=='BRA':
+   draw.polygon([(128,32),(235,128),(128,224),(21,128)],'#ffdf00')
+   draw.ellipse(box(128,128,48),'#002776')
+   draw.arc(box(128,144,49),205,335,'white',8)
+  if c=='USA':
+   draw.rectangle((0,0,112,138),'#3c3b6e')
+   for j in range(9):
+    for k in range(6 if j%2==0 else 5):draw.ellipse(box(9+18*k+(9 if j%2 else 0),8+15*j,2),'white')
+  if c=='ARG':draw.ellipse(box(128,128,17),'#f6b40e')
+  if c=='CAN':draw.polygon([(128,65),(141,105),(163,92),(155,123),(180,130),(143,155),(135,190),(121,190),(121,155),(76,130),(101,123),(93,92),(115,105)],'#d80621')
+  if c in ('GBR','AUS'):
+   q=256 if c=='GBR' else 128
+   for a,b in [((0,0),(q,q)),((q,0),(0,q))]:draw.line((a,b),'white',max(8,q//7));draw.line((a,b),'#c8102e',max(4,q//18))
+   draw.line((q//2,0,q//2,q),'white',q//5);draw.line((0,q//2,q,q//2),'white',q//5)
+   draw.line((q//2,0,q//2,q),'#c8102e',q//10);draw.line((0,q//2,q,q//2),'#c8102e',q//10)
+   if c=='AUS':
+    for x,y in [(65,190),(193,55),(165,120),(221,115),(193,190),(210,145)]:draw.polygon([(x+(12 if j%2==0 else 5)*cos(j*pi/7-pi/2),y+(12 if j%2==0 else 5)*sin(j*pi/7-pi/2)) for j in range(14)],'white')
+  if c=='KOR':
+   draw.pieslice(box(128,128,52),180,360,'#cd2e3a');draw.pieslice(box(128,128,52),0,180,'#0047a0')
+   draw.ellipse(box(102,128,26),'#cd2e3a');draw.ellipse(box(154,128,26),'#0047a0')
+   for x,y in [(50,50),(206,50),(50,206),(206,206)]:
+    for j in range(3):draw.line((x-18,y-10+j*10,x+18,y-10+j*10),'#111111',5)
+  if c=='LKA':
+   draw.rectangle((0,0,256,256),'#ffbe29');draw.rectangle((12,12,53,244),'#00534e');draw.rectangle((53,12,94,244),'#eb7400');draw.rectangle((106,12,244,244),'#8d153a')
+   draw.text((175,128),'SL','#ffbe29',face(64),anchor='mm')
+  if c=='ZAF':
+   draw.polygon([(0,0),(120,128),(0,256)],'#ffb612');draw.polygon([(0,20),(100,128),(0,236)],'#000000')
+   draw.line([(0,0),(120,128),(256,128)],'#007749',28);draw.line([(0,256),(120,128)],'#007749',28)
+  if c=='MEX':draw.ellipse(box(128,128,17),'#93652b')
   flag.putalpha(balls[i].getchannel('A'))
   balls[i]=coat(flag,0)
 size0={0:80,4:70}.get(mode,100)
@@ -197,9 +228,9 @@ def frame(k):
   if mode not in (0,4):paste(im,shadow,x+4,y+9)
   paste(im,glows[i],x,y)
   paste(im,icons[i],x,y)
- title=titles[mode]
+ title=('WORLD CUP RACE','COUNTRY KNOCKOUT','FLAG RING ESCAPE','WORLD CUP DUEL','COUNTRY MAZE','NATION TOWER','GRAVITY CUP','LAVA WORLD CUP')[mode]
  sub=rules[mode]
- if t<1.25:title='PICK YOUR FLAG' if mode==0 else 'PICK YOUR COLOR'
+ if t<1.25:title='PICK YOUR COUNTRY'
  if mode in (1,6,7):
   if len(live)==2:title='FINAL DUEL'
   for h,i,z in out:
@@ -218,14 +249,14 @@ def frame(k):
   paste(im,crown,520,860)
   paste(im,balls[w].resize((size,size),1),520,860)
   label(520,1110,'CHAMPION',78,colors[w])
- label(520,235,title,99 if len(title)<16 else 85,colors[w] if done else 'white')
+ label(520,235,title,99 if len(title)<16 else 70,colors[w] if done else 'white')
  label(520,326,sub,47,red if not (rep or done) else mint)
  for i in range(2 if mode in (3,4) else 6):
   x=435+i*170 if mode in (3,4) else 145+i*145
   d.rounded_rectangle((x-63,1433,x+63,1498),15,'#0a1222',colors[i] if i in live else '#29354b',3)
   label(x,1464,(names[i]+(' '+str(scores[i]) if mode in (3,5) else '')) if i in live else '×',32,colors[i] if i in live else '#61718a')
- msg='COMMENT YOUR PICK' if t<4 else 'LIKE   /   SAVE   /   SHARE' if t<8 else '+  Follow @gravityclash'
- label(520,1563+int(4*sin(t*5)),msg,46,mint)
+ msg='WHICH COUNTRY WILL WIN?' if t<4 else 'CHEER FOR YOUR COUNTRY' if t<8 else 'FOLLOW FOR THE NEXT WORLD CUP'
+ label(520,1563+int(4*sin(t*5)),msg,36,mint)
  return im
 crown=bloom(780,colors[w])
 pulses=[(h+1.25,z,False) for h,z,j in hits if mode!=0 or abs(z.imag-max(290,min(5700,max(a.imag for a in data[min(len(data)-1,round(h*speed*120))].values())-180)))<430]
@@ -273,7 +304,7 @@ with wave.open(modes[mode]+'.wav','wb') as f:
  f.setparams((2,2,sr,0,'NONE',''));f.writeframes((audio*32767).astype('<i2').tobytes())
 target=modes[mode]+'-'+str(seed)
 with open(target+'.txt','w') as f:
- f.write(titles[mode]+' • '+rules[mode]+'. Who did you pick? Follow @gravityclash for the next round. #GravityClash #'+titles[mode].title().replace(' ','')+' #MarbleGames')
+ f.write(titles[mode]+' • '+rules[mode]+'. Who did you pick? Follow @gravityclash for the next round. #GravityClash #'+titles[mode].title().replace(' ','')+' #MarbleGames #CountryVsCountry #MarbleWorldCup')
 proc=subprocess.Popen('ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 1080x1920 -r 60 -i - -i SOUND -c:v libx264 -threads 5 -preset veryfast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart '.replace('SOUND',modes[mode]+'.wav').split()+[target+'.mp4'],stdin=subprocess.PIPE)
 for k in range(N):proc.stdin.write(frame(k).tobytes())
 proc.stdin.close()
