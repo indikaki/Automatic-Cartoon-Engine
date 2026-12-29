@@ -12,7 +12,7 @@ mode=modes.index(sys.argv[1])
 data,out,hits,w,extra=match(mode,seed)
 theme=random.Random(seed)
 names=theme.sample('FRA ITA GER NED AUT BEL POL UKR JPN IND BRA ARG USA CAN GBR LKA AUS KOR ZAF MEX'.split(),6)
-end=14.5
+end=29.2
 speed=out[-1][0]/end
 out=[(t/speed,i,z) for t,i,z in out]
 hits=[(t/speed,z,j) for t,z,j in hits]
@@ -291,13 +291,27 @@ def thump(t,z,heavy):
  if heavy:
   for pan in [-.62,.62]:
    mix(t,.19*air(v,78)*np.exp(-v/.16)*(1-np.exp(-v/.016)),pan)
-for t,z,heavy in pulses:thump(t,z,heavy)
-for t in [0,.41,.82]:thump(t,0j,False)
-for t in [1.25,replay,finish]:
- v=np.arange(int(.49*sr))/sr
- for pan in (-.7,.7):
-  mix(t-.44,.24*air(v,48)*np.sin(pi*v/.49)**2*(v/.49),pan)
+# Sparse impacts and soft, band-limited stadium reactions.
+last=-10
+for t,z,heavy in sorted(pulses,key=lambda p:p[0]):
+ if heavy or t-last>.65:
+  thump(t,z,heavy)
+  last=t
+def crowd(t,duration,gain):
+ v=np.arange(int(sr*duration))/sr
+ env=np.sin(pi*v/duration)**.7
+ for pan in (-.75,.75):
+  noise=air(v,160)-air(v,480)*.25
+  chant=(.65+.35*np.sin(tau*3.1*v+pan))
+  mix(t,gain*noise*env*chant,pan)
+for h,i,z in out[:-1]:crowd(h+1.25,.85,.055)
+thump(0,0j,True)
 thump(replay,0j,True)
+thump(finish,0j,True)
+crowd(finish,2.35,.16)
+for j,f in enumerate((130.81,164.81,196,261.63)):
+ v=np.arange(int(sr*.65))/sr
+ mix(finish+j*.14,.13*np.sin(tau*f*v)*np.exp(-5*v)*(1-np.exp(-v/.015)),0)
 audio=np.tanh(audio*1.42)
 audio*=.86/max(.01,np.max(abs(audio)))
 with wave.open(modes[mode]+'.wav','wb') as f:
