@@ -1,4 +1,6 @@
 from voiceset import cast_story
+from artwork import plate
+from editorial import review
 """Convert supported scene descriptions into actor layouts; reject unknown assets."""
 import json
 import math
@@ -114,7 +116,13 @@ def plan(script):
             scene["actors"]=actors
     for idx, scene in enumerate(script["scenes"], 1):
         validate(scene, idx)
-    return cast_story(script)
+    script = cast_story(script)
+    for scene in script['scenes']:
+        plate(scene)
+    if script.get('editorial_review'):
+        issues = review(script)
+        if issues: raise ValueError('; '.join(issues))
+    return script
 
 def identify(label):
     label=label.casefold()
