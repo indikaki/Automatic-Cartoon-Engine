@@ -1,0 +1,28 @@
+name: Gravity Clash 3D Pilot
+on:
+  push:
+    branches: [marble-gp-render-test]
+    paths: ['gravity_clash/premium.py', '.github/workflows/gravity-premium.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender xvfb mesa-utils
+      - name: Render quality preview frames
+        env:
+          PILOT_PREVIEW: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a blender -b -t 4 --python-exit-code 1 --python gravity_clash/premium.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gravity-Clash-3D-Preview
+          path: preview-*.png
+          if-no-files-found: error
