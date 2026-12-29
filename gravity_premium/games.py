@@ -3,9 +3,9 @@ import random
 from cmath import rect,phase
 from math import pi,cos,sin,tau
 
-modes=['country','knockout','escape','battle','maze','tower','gravity','lava','brick','domino']
-titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING','BRICK BREAKER','DOMINO CRUSH']
-rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA','SMASH THE MOST BRICKS','CLEAR THE MOST BLOCKS']
+modes=['country','knockout','escape','battle','maze','tower','gravity','lava','brick','domino','fallingblocks']
+titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING','BRICK BREAKER','DOMINO CRUSH','BRICK BATTLE']
+rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA','SMASH THE MOST BRICKS','CLEAR THE MOST BLOCKS','CLEAR ROWS TO WIN']
 
 def batch(seed):
     return random.Random(seed).sample(modes,3)
@@ -49,9 +49,55 @@ def maze(r):
             p[i]=center(path[j]+(u-j)*(path[j+1]-path[j]))
         data.append(p)
 
+def fallingblocks(r):
+    shapes=[[(0,0),(1,0),(2,0),(3,0)],[(0,0),(1,0),(0,1),(1,1)],[(0,0),(1,0),(2,0),(1,1)],[(0,0),(0,1),(1,1),(2,1)],[(1,0),(2,0),(0,1),(1,1)]]
+    boards=[{},{}]; scores=[0,0]; data=[]; states=[]; hits=[]
+    p={0:-240+0j,1:240+0j}
+    for i in range(2):
+        for y in range(16,20):
+            gap=r.randrange(0,7)
+            for x in range(10):
+                if not gap<=x<gap+4:boards[i][x,y]=r.randrange(6)
+    for turn in range(24):
+        pieces=[]
+        for i,b in enumerate(boards):
+            options=[]
+            for c,shape in enumerate(shapes):
+                for x in range(11-max(a for a,b in shape)-1):
+                    y=-2
+                    def fits(y):return all(y+dy<20 and (x+dx,y+dy) not in b for dx,dy in shape)
+                    while fits(y+1):y+=1
+                    if y<0:continue
+                    cells=[(x+dx,y+dy,c) for dx,dy in shape]
+                    q=set(b)|{(a,b) for a,b,c in cells}
+                    lines=sum(all((a,j) in q for a in range(10)) for j in range(20))
+                    options.append((lines*100+y+r.random()*5,c,x,y,shape))
+            if not options:return
+            _,c,x,y,shape=max(options)
+            pieces.append((c,x,y,shape))
+        for k in range(90):
+            falling=[]
+            for c,x,y,shape in pieces:
+                yy=round(-2+(y+2)*min(1,k/75))
+                falling.append(tuple((x+dx,yy+dy,c) for dx,dy in shape))
+            states.append((tuple(scores),tuple(tuple((x,y,c) for (x,y),c in b.items()) for b in boards),tuple(falling)))
+            data.append(p.copy())
+        for i,(c,x,y,shape) in enumerate(pieces):
+            b=boards[i]
+            for dx,dy in shape:b[x+dx,y+dy]=c
+            full=[j for j in range(20) if all((a,j) in b for a in range(10))]
+            scores[i]+=4+100*len(full)
+            boards[i]={(a,j+sum(f>j for f in full)):v for (a,j),v in b.items() if j not in full}
+            hits.append((len(data)/120,p[i],int(bool(full))))
+    if scores[0]==scores[1]:return
+    w=int(scores[1]>scores[0])
+    states[-1]=(tuple(scores),tuple(tuple((x,y,c) for (x,y),c in b.items()) for b in boards),((),()))
+    return data,[( (len(data)-1)/120,w,p[w])],hits,w,states
+
 def simulate(mode,seed):
     r=random.Random(seed)
     if mode==4:return maze(r)
+    if mode==10:return fallingblocks(r)
     race=mode==0
     radius=40 if race else 50
     p={i:rect(274,i*pi/3+r.uniform(-.1,.1)) for i in range(6)}
