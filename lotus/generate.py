@@ -1,7 +1,7 @@
 from lips import poses
 from artwork import plate, CPP as ARTWORK_CPP
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
-import json, pathlib, subprocess, tempfile, sys, math, wave
+import json, pathlib, subprocess, tempfile, sys, math, wave, shutil
 from voice import audio
 from direction import direction
 from mix import stereo_atmosphere
@@ -17,6 +17,8 @@ def render(script,out,frames=False):
     original=(ROOT/"lake.cpp").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         tmp=pathlib.Path(tmp)
+        review=out.parent/(out.stem+'-voice-review')
+        if not frames: review.mkdir(parents=True,exist_ok=True)
         clips=[]
         elapsed_frames=0
         pcm=tmp/"dialogue.pcm"
@@ -26,6 +28,12 @@ def render(script,out,frames=False):
             modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3,"village":4,"city":5,"park":6,"coast":7,"castle":8,"moon":9}
             if background!="lotus_lake" and background not in modes: raise ValueError("Unsupported background")
             speech, seconds, cues=(None,0,[]) if frames else audio(scene,tmp,i)
+            if not frames:
+                for j,line in enumerate(scene.get('dialogue',[])):
+                    q=tmp/f'normalized-{i}-{j}.wav'
+                    if q.exists(): shutil.copyfile(q,review/q.name)
+                (review/f'scene-{i}.json').write_text(json.dumps({'dialogue':scene.get('dialogue',[]),'cues':cues},ensure_ascii=False,indent=2),encoding='utf-8')
+                if speech: shutil.copyfile(speech,review/f'speech-{i}.wav')
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
             if duration>120: raise ValueError("Scene exceeds 120 seconds")
             duration=round(duration*30)/30
