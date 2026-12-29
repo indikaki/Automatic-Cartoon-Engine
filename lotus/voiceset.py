@@ -4,6 +4,7 @@ from math import isfinite
 
 # Model, pitch ratio, delivery speed, presence in dB.
 ROLES={
+ "human": ("ashoka",1.045,1.01,.4),
  "rabbit": ("dilu",1.095,1.06,1.6),
  "bear": ("ashoka",.94,.96,-1.0),
  "parrot": ("ashoka",1.32,1.12,3.4),

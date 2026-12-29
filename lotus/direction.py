@@ -3,6 +3,10 @@ from staging import camera
 
 def direction(scene,mode,cues):
     base=camera(scene,mode)
+    if scene.get("artwork") and scene.get("directed"):
+        x,y,z={"wide":(640,360,1),"pair":(640,470,1.31),"detail":(640,562,4.55),
+               "left":(415,457,1.89),"right":(852,421,1.68)}[scene.get("shot","wide")]
+        return f"cairo_save(c);shotZoom({x},{y},{z}+.04*eased(u),1);","",""
     if not scene.get("directed") or mode>=4:return base,"",""
     prop=scene.get("prop")
     beat=scene.get("beat")

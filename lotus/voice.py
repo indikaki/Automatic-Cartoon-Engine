@@ -1,8 +1,9 @@
 from voiceset import filters
+import sys
 import pathlib, subprocess, wave, unicodedata, math
 def speech(text, model, dest):
     if model not in ("ashoka","dilu"): raise ValueError("Unknown voice")
-    subprocess.run(["python","-m","piper","-m",f"models/si_LK-{model}-medium.onnx","-f",str(dest)],input=unicodedata.normalize("NFC",text)+"\n",text=True,check=True)
+    subprocess.run([sys.executable,"-m","piper","-m",f"models/si_LK-{model}-medium.onnx","-f",str(dest)],input=unicodedata.normalize("NFC",text)+"\n",text=True,check=True)
     with wave.open(str(dest)) as w:
         if not w.getnframes(): raise ValueError("Empty speech")
         return w.getnframes()/w.getframerate()
@@ -32,11 +33,14 @@ def audio(scene,tmp,i):
             fx="aresample=48000,highpass=f=65,alimiter=limit=0.85:level=0:latency=1"
         else:
             speech(line["text"],model,p)
+            # Trim synth padding, preserving internal pauses and quiet consonants.
+            fx="silenceremove=start_periods=1:start_duration=0.016:start_threshold=-54dB:start_silence=0.055,areverse,silenceremove=start_periods=1:start_duration=0.016:start_threshold=-54dB:start_silence=0.09,areverse,"+fx
         q=tmp/f"normalized-{i}-{j}.wav"
         subprocess.run(["ffmpeg","-v","error","-y","-f","wav","-i",str(p),"-af",f"{fx},adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.28","-ar","48000","-ac","1",str(q)],check=True)
         parts.append(q)
         with wave.open(str(q)) as w: length=w.getnframes()/w.getframerate()
         if j==0: length-=offset
+        if length<=.30: raise ValueError("No audible dialogue after trimming")
         cues.append((line.get("speaker",""),offset,offset+max(0,length-.28)))
         offset+=length
     if not parts: return None,0,[]

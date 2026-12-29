@@ -1,172 +1,404 @@
 {
-  "title": "ටිකිරිගේ මුහුදු ගමන",
+  "title": "ඇවිදින බෙලි කටුව",
   "characters": {
     "ටිකිරි": "rabbit",
     "නිමල්": "human"
   },
+  "editorial_review": true,
+  "voice_cast": {
+    "ටිකිරි": {
+      "style": "rabbit",
+      "rate": 1.01,
+      "pitch": 1.055
+    },
+    "නිමල්": {
+      "style": "human",
+      "rate": 0.97
+    }
+  },
   "scenes": [
     {
       "background": "city",
-      "duration": 5,
-      "lead": 0.7,
+      "artwork": "city.png",
+      "story_beat": "hook",
+      "duration": 2.7,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "pair",
       "actors": [
-        {
-          "type": "rabbit",
-          "speaker": "ටිකිරි",
-          "x": 350,
-          "y": 630,
-          "scale": 0.85,
-          "action": "hop",
-          "dx": 180,
-          "face": 1
-        },
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 900,
-          "y": 630,
-          "scale": 0.85,
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
           "action": "idle",
-          "dx": 0,
-          "face": -1
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 320,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "hop",
+          "dx": 85
+        },
+        {
+          "type": "hermit",
+          "x": 495,
+          "y": 630,
+          "action": "hide",
+          "dx": 145,
+          "scale": 1.02
         }
       ],
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "අයියෝ! මං කොහෙද මේ?"
+          "text": "අන්න! ඒක දුවනවා!",
+          "mood": "excited"
         }
       ]
     },
     {
       "background": "city",
-      "duration": 5,
-      "lead": 0.7,
+      "artwork": "city.png",
+      "story_beat": "problem",
+      "duration": 3.5,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "right",
       "actors": [
-        {
-          "type": "rabbit",
-          "speaker": "ටිකිරි",
-          "x": 530,
-          "y": 630,
-          "scale": 0.85,
-          "action": "idle",
-          "dx": 0,
-          "face": 1
-        },
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 900,
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 640,
           "y": 630,
-          "scale": 0.85,
+          "action": "hide",
+          "dx": 0,
+          "scale": 1.02
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "නිමල්",
+          "text": "ඈ? බෙලි කටුවක් කොහොමද දුවන්නේ?",
+          "mood": "curious"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "artwork": "city.png",
+      "story_beat": "attempt",
+      "duration": 3.6,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "pair",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 640,
+          "y": 630,
+          "action": "hide",
+          "dx": 0,
+          "scale": 1.02
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "ෂ්... සද්ද කරන්න එපා. බලන්නකෝ!",
+          "mood": "gentle"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "artwork": "city.png",
+      "story_beat": "twist",
+      "duration": 3.9,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "pair",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 640,
+          "y": 630,
+          "action": "peek",
+          "dx": 0,
+          "scale": 1.02
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "නිමල්",
+          "text": "අනේ! ඇතුළෙ කකුළුවෙක් ඉන්නවා!",
+          "mood": "excited"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "artwork": "city.png",
+      "story_beat": "reveal",
+      "duration": 1.6,
+      "directed": true,
+      "shot": "detail",
+      "actors": [
+        {
+          "type": "hermit",
+          "x": 640,
+          "y": 630,
+          "action": "wave"
+        }
+      ],
+      "dialogue": []
+    },
+    {
+      "background": "coast",
+      "artwork": "coast.png",
+      "story_beat": "journey",
+      "duration": 4,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "wide",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 1000,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
           "action": "walk",
-          "dx": 180,
-          "face": 1
-        }
-      ],
-      "dialogue": [
-        {
-          "speaker": "නිමල්",
-          "text": "අර පැත්තට යමු!"
-        }
-      ]
-    },
-    {
-      "background": "coast",
-      "duration": 5,
-      "lead": 0.7,
-      "actors": [
+          "dx": -138
+        },
         {
           "type": "rabbit",
           "speaker": "ටිකිරි",
-          "x": 300,
-          "y": 630,
-          "scale": 0.85,
+          "x": 158,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
           "action": "hop",
-          "dx": 240,
-          "face": 1
+          "dx": 247
         },
         {
-          "type": "human",
-          "speaker": "නිමල්",
-          "x": 850,
+          "type": "hermit",
+          "x": 460,
           "y": 630,
-          "scale": 0.85,
-          "action": "idle",
-          "dx": 0,
-          "face": 1
+          "action": "walk",
+          "dx": 236,
+          "scale": 1.02
         }
       ],
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "වාව්! මුහුද!"
+          "text": "එයා අපිටත් කලින් වෙරළට ඇවිත්!",
+          "mood": "happy"
         }
       ]
     },
     {
       "background": "coast",
-      "duration": 5,
-      "lead": 0.7,
+      "artwork": "coast.png",
+      "story_beat": "question",
+      "duration": 3.8,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "right",
       "actors": [
-        {
-          "type": "rabbit",
-          "speaker": "ටිකිරි",
-          "x": 540,
-          "y": 630,
-          "scale": 0.85,
-          "action": "idle",
-          "dx": 0,
-          "face": 1
-        },
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 850,
-          "y": 630,
-          "scale": 0.85,
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
           "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 696,
+          "y": 630,
+          "action": "wave",
           "dx": 0,
-          "face": -1
+          "scale": 1.02
         }
       ],
       "dialogue": [
         {
           "speaker": "නිමල්",
-          "text": "ඉර බහිනකම් ඉමුද?"
+          "text": "මේ යාළුවා ගෙදර යන්නෙ කීයටද?",
+          "mood": "curious"
         }
       ]
     },
     {
       "background": "coast",
-      "duration": 5,
-      "lead": 0.7,
+      "artwork": "coast.png",
+      "story_beat": "payoff",
+      "duration": 4.5,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "pair",
       "actors": [
-        {
-          "type": "rabbit",
-          "speaker": "ටිකිරි",
-          "x": 540,
-          "y": 630,
-          "scale": 0.85,
-          "action": "clap",
-          "dx": 0,
-          "face": 1
-        },
         {
           "type": "human",
           "speaker": "නිමල්",
-          "x": 850,
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 696,
           "y": 630,
-          "scale": 0.85,
-          "action": "clap",
-          "dx": 0,
-          "face": -1
+          "action": "walk",
+          "dx": -120,
+          "scale": 1.02
         }
       ],
       "dialogue": [
         {
           "speaker": "ටිකිරි",
-          "text": "හා! අද නම් හරිම ෂෝක්!"
+          "text": "මොන ගෙදරද? එයා ඉන්නෙ ගෙදරනේ!",
+          "mood": "happy"
+        }
+      ]
+    },
+    {
+      "background": "coast",
+      "artwork": "coast.png",
+      "story_beat": "payoff",
+      "duration": 3.4,
+      "lead": 0.29,
+      "directed": true,
+      "shot": "pair",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "නිමල්",
+          "x": 862,
+          "y": 611,
+          "scale": 1.42,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 405,
+          "y": 622,
+          "scale": 1.06,
+          "face": 1,
+          "action": "idle",
+          "dx": 0
+        },
+        {
+          "type": "hermit",
+          "x": 576,
+          "y": 630,
+          "action": "wave",
+          "dx": 0,
+          "scale": 1.02
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "නිමල්",
+          "text": "හා හා! ගෙදරටත් කකුල් තියෙනවා!",
+          "mood": "happy"
         }
       ]
     }

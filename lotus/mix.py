@@ -20,10 +20,11 @@ def atmosphere(scene,speech,duration,tmp,index):
             dialog=array.array('h',f.readframes(len(bed)))
             bed[:len(dialog)]=dialog
     falls=scene['background'] in ('forest_waterfall','waterfall_rocks')
+    coast=scene["background"]=="coast"
     water=0
     for i in range(len(bed)):
         water=.94*water+rng.uniform(-1,1)
-        bed[i]=int(.87*bed[i]+water*(132 if falls else 35))
+        bed[i]=int(.87*bed[i]+water*(105+73*math.sin(i/rate*1.8) if coast else 132 if falls else 35))
     def effect(start,seconds,volume,chirp):
         a=round(start*rate)
         for j in range(min(round(seconds*rate),len(bed)-a)):

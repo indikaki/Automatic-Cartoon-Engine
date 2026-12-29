@@ -465,16 +465,54 @@ void world_actor(int kind,D x,D y,D s,D t,D mouth,int action){
  col(0x263e30,.25);oval(x,y+4,75*s,12*s);
  push(x,y-pose.height,0,s);cairo_scale(c,face,1);
  if(kind==5){
- for(int j:{-1,1}){
-  auto step=pose.feet[j>0];D hip=j*20;
-  D fx=hip+sideways*step.offset/s,fy=-7+(pose.height+vertical*step.offset-step.lift)/s;
-  limb(hip,-69,hip+9+.5*(fx-hip),-36,fx,fy,23,0x526d94,0x263b60);
-  oval(fx+7,fy,20,9,0x44362e);
- }
- grad(-150,100,0x79b9c7,0x346b83);M(-35,-145);B(-48,-120,-35,-80,-29,-62);L(29,-62);B(35,-90,48,-120,35,-145);fill(0x568ea6);
- for(int j:{-1,1}){push(j*35,-135,j*(.22-.57*pose.stride));grad(0,75,0xf3c9a3,0xb77b5d);oval(0,28,11,34);pop();}
- grad(-220,90,0xffdfb9,0xc58a67);oval(0,-180,39,45);M(-38,-180);B(-55,-240,45,-244,40,-177);B(20,-211,-10,-205,-38,-180);fill(0x49382e);
- for(int j:{-1,1}){oval(j*14,-181,8,10,0xfff9ec);oval(j*14+2,-181,4,6,0x302c28);}oval(0,-159,8+3*lipForm,1.3+5*mouth,0x884b45);
+  D turn=abs(sideways)*pose.turn, speak=min(1.,acting.speaking);
+  D down=acting.weight?clamp((acting.targetY/acting.weight-y+189*s)/(175*s),-.65,1.)*min(1.,acting.weight):0;
+  D breath=1.6*sin(3*t)+speak*sin(9*t);
+  for(int j:{-1,1}){
+   auto step=pose.feet[j>0];D hip=j*18*(1-.65*turn);
+   D fx=hip+sideways*step.offset/s,fy=-8+(pose.height+vertical*step.offset-step.lift)/s;
+   limb(hip,-69,hip+7+.5*(fx-hip),-36,fx,fy,22,0x344575,0x222247);
+   oval(fx+6,fy,20,10,0x782e43);oval(fx+6,fy-2,19,9,0xf45238);
+   oval(fx+6,fy+5,20,4,0xffedd1);oval(fx+10,fy-7,6,2,0xffecce);
+  }
+  push(0,-68,.04*pose.stride);
+  for(int j:{-1,1}){
+   D wave=action==3?.5+.5*cos(t*13):0;
+   D angle=j*(-.25+wave*.98)+(j==1?-speak*(.92+.3*sin(t*6)):0)+j*.65*pose.stride;
+   push(j*31,-63+breath,angle);
+   oval(0,32,10,27,0xbd613c);oval(2,31,9,25,0xf49c61);
+   oval(0,12,14,21,0x08607d);oval(0,20,14,4,0xffbf37);
+   oval(1,55,12,13,0xf9a466);oval(-8,49,5,8,0xffbd79);pop();
+  }
+  grad(-84,90,0x24d6c4,0x065382);M(-33,-75);B(-42,-50,-32,-25,-34,6);
+  B(-14,13,21,13,35,5);L(34,-72);B(17,-87,-10,-89,-33,-75);cairo_fill(c);
+  oval(6,-67,22,12,0xfd9235);oval(6,-70,15,12,0xab5339);
+  oval(18,-39,10,10,0xffcd52);oval(20,-41,6,6,0xf96a35);
+  push(4,-119+breath,.19*down+.03*sin(t*3)+.045*speak*sin(t*7));
+  oval(-5,-8,52,53,0x301e31);
+  grad(-53,102,0xffce89,0xd57044);oval(0,0,51,49);
+  oval(-48,7,12,15,0xffb275);oval(-49,8,6,8,0xd86a51);
+  grad(-66,60,0x674039,0x28182a);
+  M(-47,6);B(-75,-49,-24,-81,18,-60);B(28,-60,34,-71,36,-76);
+  B(41,-66,39,-61,35,-56);B(69,-59,62,-23,47,-21);
+  B(42,-37,23,-38,14,-33);B(4,-22,-16,-16,-28,-14);L(-40,9);cairo_fill(c);
+  M(-42,-32);B(-22,-64,5,-39,29,-54);B(4,-25,-22,-51,-42,-32);fill(0x75483d);
+  push(9+turn*8,1);
+  D blink=1-.97*max(0.,1-abs(fmod(t+.72,3.37)-1.68)/.095);
+  for(int j:{-1,1}){
+   D ex=j*(18-3*turn),ey=-3;
+   oval(ex,16,10,5,0xed8056);
+   push(ex,ey);cairo_scale(c,1,blink);
+   oval(0,-1,12,16,0x50283a);oval(0,1,12,15,0xfff9eb);
+   oval(3,1+4*down,8,11,0x813d23);oval(4,4*down,6,9,0x25172a);
+   oval(2,-5+4*down,3,3,0xffffff);pop();
+   oval(ex,-23-4*speak-3*acting.alarm,11,3,0x4c2632,j*(.1+.3*acting.alarm));
+  }
+  oval(5,11,5,3,0xc05b3e);
+  D w=11+lipForm*2,h=3+mouth*11;
+  M(3-w,22);B(0,25,8,24,3+w,21);B(10,23+h,-4,23+h,3-w,22);fill(0x592036);
+  if(mouth>.36)oval(3,23+h*.53,5,1.7,0xff9187);
+  pop();pop();pop();
  }else{
  grad(-100,100,0xe9a357,0x9c3e32);M(-105,-15);L(-105,-55);L(-55,-67);L(-25,-108);L(48,-108);L(78,-65);L(108,-50);L(108,-15);cairo_fill(c);
  M(-45,-67);L(-19,-98);L(15,-98);L(15,-67);fill(0xb9e2ed);M(23,-98);L(43,-98);L(65,-67);L(23,-67);fill(0x9fc8dc);

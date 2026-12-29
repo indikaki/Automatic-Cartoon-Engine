@@ -45,6 +45,10 @@ def plan(script):
             elif previous and not visual.strip(): scene["background"]=previous
             else: raise ValueError(f"Scene {idx}: specify a supported background")
         previous = scene["background"]
+        if previous in ("city","coast"):
+            scene.setdefault("artwork",previous+".png")
+        if scene.get("artwork") and scene.get("shot","wide") not in ("wide","pair","detail","left","right"):
+            raise ValueError(f"Scene {idx}: unknown painted shot")
         if not isinstance(scene.get("dialogue", []), list):
             raise ValueError(f"Scene {idx}: dialogue must be a list")
         for line in scene.get("dialogue", []):
@@ -74,12 +78,12 @@ def plan(script):
         actors=[]
         for i,(name,kind) in enumerate(found.items()):
             if scene["background"] in FOREST:
-                if kind not in ("bear","rabbit","lion","parrot","deer","human","car"): raise ValueError("Unsupported forest character: "+kind)
+                if kind not in ("bear","rabbit","lion","parrot","deer","human","car","hermit"): raise ValueError("Unsupported forest character: "+kind)
                 a={"type":kind,"speaker":name,"x":180+i*min(200,900/max(1,len(found))),"y":250 if kind=="parrot" else 630,"scale":.8 if kind in ("rabbit","parrot") else 1}
                 clause=movement_clause(visual,name,kind)
                 walking=any(w in clause for w in ("ඇවිද","යනවා","walk"))
                 hopping=kind=="rabbit" and any(w in clause for w in ("පැන","පනි","hop","jump"))
-                if kind=="human" or ((walking or hopping) and kind in ("bear","rabbit","lion","deer")):
+                if (walking or hopping) and kind in ("bear","rabbit","lion","deer","human"):
                     left="වමට" in clause or "left" in clause
                     away=any(w in clause for w in ("away","ඈතට","පිටුපසට"))
                     toward=any(w in clause for w in ("toward","ඉස්සරහට","ළඟට එන"))
@@ -216,9 +220,12 @@ def validate(scene, index):
                 fail("choose bird/fly or fish/jump for Lotus Lake")
             bounded(a.get("speed", 100), -500, 500, "speed")
         else:
-            if kind not in ("bear","rabbit","lion","parrot","deer","human","car"):
+            if kind not in ("bear","rabbit","lion","parrot","deer","human","car","hermit"):
                 fail("unsupported actor " + str(kind))
-            if a.get("action","idle") not in ("idle","hop","pull","clap","walk","drive"):
+            if kind=="hermit":
+                if a.get("action","hide") not in ("hide","peek","wave","walk") or kind in types:
+                    fail("use one hermit with hide, peek, wave or walk")
+            elif a.get("action","idle") not in ("idle","hop","pull","clap","walk","drive"):
                 fail("unsupported action " + str(a["action"]))
             if type(a.get("face",1)) not in (int,float) or a.get("face",1) not in (-1,1):
                 fail("face must be 1 or -1")

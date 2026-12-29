@@ -62,7 +62,7 @@ def render(script,out,frames=False):
                 if art:
                     prefix+=ARTWORK_CPP
                     # Pass the path as a C++ escaped string, never executable script text.
-                    background_draw="painted_world("+json.dumps(str(art),ensure_ascii=True)+");"
+                    background_draw=f"setting={mode};painted_world("+json.dumps(str(art),ensure_ascii=True)+");"
                 perches=[]
                 rescue="true" if scene.get("rescue") else "false"
                 if frames:
@@ -76,10 +76,22 @@ def render(script,out,frames=False):
                 if frames:
                     levels=[.58]*len(levels)
                 prefix+="\nD levels[]={"+",".join(map(str,levels))+"};\n"
-                cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4,"human":5,"car":6}
+                cast={"bear":0,"rabbit":1,"lion":2,"parrot":3,"deer":4,"human":5,"car":6,"hermit":7}
+                prefix+=(ROOT/"shore.hpp").read_text()
                 actors=[]
+                target=next((a for a in scene.get("actors",[]) if a["type"]=="hermit"),None)
+                if target:
+                    x,y,dx,dy=[float(target.get(k,0)) for k in ("x","y","dx","dy")]
+                    start=float(target.get("start",0))
+                    span=max(.8,math.hypot(dx,dy)/145)
+                    background_draw+=f"D run=eased((t-{start})/{span}),cx={x}+({dx})*run,cy={y}+({dy})*run;"
                 for a in scene.get("actors",[]):
                     kind=cast[a["type"]]
+                    if kind==7:
+                        reveal={"hide":"0","peek":"eased((t-.38)/.62)","wave":"1","walk":"1"}[a.get("action","hide")]
+                        wave=".5+.5*sin(t*11)" if a.get("action")=="wave" else "0"
+                        actors.append(f"hermit(cx,cy,{float(a.get('scale',1))},clockTime,{reveal},4*run*(1-run)*{int(bool(dx or dy))},{wave});")
+                        continue
                     action={"idle":0,"hop":1,"pull":2,"clap":3,"walk":4,"drive":4}[a.get("action","idle")]
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
                     mouth=f"(({active})?levels[i]:0)"
@@ -133,8 +145,12 @@ def render(script,out,frames=False):
                         if b==3 and kind==0:focus+="acting.alarm=.68*eased(t/1.8);"
                         if b==6 or b==7:focus+="acting.targetX=610;acting.targetY=194;acting.joy=.72;acting.weight=1;"
                         if b==8:focus+="acting.joy=.76+.22*sin(clockTime*8);"
+                    if target:
+                        focus+="acting.targetX=cx;acting.targetY=cy-40;acting.weight=1;"
                     actors.append(f"lipForm=({active})?shapes[i]:0;" + attention_track(a, scene, cues) + "holdReel=false;propReach=0;" + focus + actor)
                 source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}{background_draw}forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                if art:
+                    source=source.replace("vine();foreground(clockTime);","vine();")
             elapsed_frames+=round(duration*30)
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
