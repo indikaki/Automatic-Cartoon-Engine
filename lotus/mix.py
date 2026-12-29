@@ -1,4 +1,4 @@
-import wave, math, array, random
+import wave, math, array, random, os
 
 def envelope(path,count):
     if not path:return [0]*count
@@ -94,6 +94,20 @@ def atmosphere(scene,speech,duration,tmp,index):
 
 def stereo_atmosphere(scene,speech,duration,tmp,index):
     """Preserve existing effects, center dialogue and add a ducked spatial ambience."""
+    if os.environ.get("LOTUS_DIALOGUE_ONLY")=="1":
+        voice=array.array('h')
+        if speech:
+            with wave.open(str(speech)) as f:
+                voice.frombytes(f.readframes(round(duration*48000)))
+        voice.extend([0]*max(0,round(duration*48000)-len(voice)))
+        stereo=array.array('h')
+        for v in voice:
+            stereo.extend((v,v))
+        dest=tmp/f"dry{index}.wav"
+        with wave.open(str(dest),"wb") as f:
+            f.setparams((2,2,48000,0,"NONE","NONE"))
+            f.writeframes(stereo.tobytes())
+        return dest
     mono=atmosphere(scene,speech,duration,tmp,index)
     with wave.open(str(mono)) as f:
         base=array.array('h',f.readframes(f.getnframes()))
@@ -113,9 +127,9 @@ def stereo_atmosphere(scene,speech,duration,tmp,index):
         left=.97*left+.03*rng.uniform(-1,1)
         right=.97*right+.03*rng.uniform(-1,1)
         t=i/48000
-        gain=(850 if water else 230)*duck
+        gain=(120 if water else 0)*duck
         if water: gain*=.75+.25*math.sin(t*1.7)
-        center=.87*v+(s-.87*v)*(.35+.65*duck)
+        center=.87*v+(s-.87*v)*(.08+.92*duck)
         for side in (left,right):
             result.append(max(-30000,min(30000,round(center*.90+gain*side))))
     dest=tmp/f"stereo{index}.wav"
