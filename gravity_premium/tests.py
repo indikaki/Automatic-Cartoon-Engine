@@ -1,12 +1,12 @@
 from games import *
 import time
-for mode in range(8):
+for mode in range(len(modes)):
  t=time.time()
  for seed in range(10):
   d,e,h,w,a=match(mode,seed)
   assert w in d[-1]
   if mode in (1,6,7):assert len(e)==5 and len(d[-1])==1
-  if mode in (3,5):assert a[-1][0][w]==max(a[-1][0])
+  if mode in (3,5,8,9):assert a[-1][0][w]==max(a[-1][0])
  print(mode,time.time()-t,flush=True)
 for seed in range(1000):
  assert len(set(batch(seed)))==3
