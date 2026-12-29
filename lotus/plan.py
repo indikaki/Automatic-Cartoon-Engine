@@ -4,7 +4,7 @@ import json
 import math
 import re
 ALIASES={"human":("මිනිසා","ළමයා","මිනිස්","human","person","boy","girl"),"car":("කාර්","වාහන","car","vehicle"),"bear":("වලසා","බූබූ","bear"),"rabbit":("හාවා","ටිකිරි","rabbit"),"lion":("සිංහයා","රාජා","lion"),"parrot":("ගිරවා","කිකී","parrot"),"deer":("මුව","deer"),"bird":("කුරුල්ලා","bird"),"fish":("මාළු","fish")}
-FOREST={"village","city","park","forest_waterfall","waterfall_rocks","forest_mud_pit","forest_sunset"}
+FOREST={"coast","castle","moon","village","city","park","forest_waterfall","waterfall_rocks","forest_mud_pit","forest_sunset"}
 def matches(words, text):
     return any((re.search(r"(?<![a-z])" + re.escape(w) + r"(?:s|es|ing|ed)?(?![a-z])", text)
                 if w.isascii() else w in text) for w in words)
@@ -32,6 +32,9 @@ def plan(script):
             if any(x in visual for x in ("මී පැණි","වදය","hive")): scene["background"]="waterfall_rocks"
             elif any(x in visual for x in ("මඩ","mud")): scene["background"]="forest_mud_pit"
             elif any(x in visual for x in ("හවස්","බැස","sunset")): scene["background"]="forest_sunset"
+            elif any(x in visual for x in ("beach","coast","වෙරළ")): scene["background"]="coast"
+            elif any(x in visual for x in ("castle","මාලිගා")): scene["background"]="castle"
+            elif any(x in visual for x in ("moon surface","lunar","සඳ මතුපිට")): scene["background"]="moon"
             elif any(x in visual for x in ("නගර","city")): scene["background"]="city"
             elif any(x in visual for x in ("ගමේ","ගමක","ගමක්","ගම්මාන","village")): scene["background"]="village"
             elif any(x in visual for x in ("උද්‍යාන","park")): scene["background"]="park"
