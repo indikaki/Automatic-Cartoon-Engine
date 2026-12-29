@@ -20,8 +20,10 @@ struct KiteRig {
   hy=mix(freeY,524,carry)-32*sin(pi*carry)+9*sway*share;
   bx=mix(930,hx,approach)+14*sin(pi*approach);
   by=mix(143,hy-32,approach)-61*sin(pi*approach);
-  bx=mix(bx,930,back)-95*sin(pi*back);
-  by=mix(by,143,back)-93*sin(pi*back);
+  // Clear the bear before moving right, then pass to the right of the sail.
+  bx=mix(bx,930,eased((back-.23)/.72))-20*pow(sin(pi*min(1.,back/.45)),2);
+  x-=54*sin(pi*back);
+  by=mix(by,143,back)-54*sin(pi*back);
   fold=1-eased(t/.35)+eased((t-5.10)/.39);
   if(b!=5)fold=1;
   if(b<=2){

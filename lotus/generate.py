@@ -77,9 +77,19 @@ def render(script,out,frames=False):
                         focus="acting.targetX=ox;acting.targetY=oy;acting.weight=1;"
                         if scene["beat"]==2:focus+="acting.alarm=eased(t/.48);"
                         if scene["beat"] in (5,6):focus+="acting.joy=.68*eased(t/1.9);"
-                        if kind!=4 and ((scene["beat"]==1 and scene["prop"]=="kite") or (scene["beat"] in (5,6) and a.get("face")==-1)):
-                            height=583 if scene["prop"]=="ball" else 541 if scene["prop"]=="kite" else 514
-                            focus+=f"propReach=eased(t/.48);propHeight={height};"
+                        b=scene["beat"]
+                        right=a.get("face")==-1
+                        if b in (5,6) and kind!=4:
+                            if scene["prop"]=="mango":
+                                reach="eased(t/1.2)" if b==5 else "1"
+                                focus+=f"propReach={reach};propHeight=oy;"
+                            if scene["prop"]=="ball":
+                                reach=("eased(t/1.4)" if right else "0") if b==5 else ("1-eased(t/.62)" if right else "eased(t/1.65)")
+                                height="604-38*eased((t-1.62)/.78)" if b==5 else "566"
+                                focus+=f"propReach={reach};propHeight={height};"
+                            if scene["prop"]=="wings" and right:
+                                reach="eased(t/1.4)" if b==5 else "1"
+                                focus+=f"propReach={reach};propHeight=514;"
                     if kite_scene and kind!=3:
                         b=scene["beat"]
                         if b in (0,1):

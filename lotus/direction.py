@@ -20,7 +20,7 @@ def direction(scene,mode,cues):
         return framing,track,f"kite.draw({beat},t,clockTime);"
     if prop_id:
         x,y,z=[(415,390,1.1),(568,396,1.36),(711,387,1.18),(903,171,2.05),(887,438,1.37),(753,449,1.54),(727,455,1.42),(640,360,1.06)][beat]
-        lead=[0,0,0,1.53,2.25,0,0,0][beat]
+        if beat==3 and prop_id in (2,3):x,y,z=793,353,1.20
         crop=f"cairo_save(c); shotZoom({x},{y},{z}+.036*eased(u),1);"
     elif cues and not scene.get("rescue"):
         for name,start,end in cues:
