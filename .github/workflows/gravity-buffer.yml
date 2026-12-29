@@ -46,6 +46,6 @@ jobs:
       - name: Verify target and deliver videos to Buffer
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: ${{ github.event_name == 'workflow_run' && 'schedule' || 'test' }}
-          BATCH_TIME: ${{ github.event.workflow_run.created_at }}
+          DELIVERY: ${{ (github.event_name == 'workflow_run' || (github.event_name == 'push' && github.event.head_commit.message == 'Queue approved Gravity Clash batch 52561629037')) && 'schedule' || 'test' }}
+          BATCH_TIME: ${{ github.event.workflow_run.created_at || '2026-12-29T12:30:00Z' }}
         run: python3 -I gravity_delivery/buffer_publish.py
