@@ -315,11 +315,11 @@ def thump(t,z,heavy):
  pan=.55*max(-1,min(1,z.real/460))
  env=(1-np.exp(-v/.0015))
  glass=sum(a*np.sin(tau*f*v)*np.exp(-v/d) for a,f,d in [( .19,920,.025),(.12,1570,.018),(.07,2410,.012)])
- mix(t,glass*env,pan)
+ mix(t,glass*env*(.45 if mode==10 else 1),pan)
  if heavy:
   mix(t,.64*np.sin(tau*(55*v+.8*(1-np.exp(-v/.025))))*env*np.exp(-v/.11),0)
  else:
-  mix(t,.14*np.sin(tau*125*v)*env*np.exp(-v/.035),0)
+  mix(t,.19*np.sin(tau*125*v)*env*np.exp(-v/.045),0)
 last=-10
 for t,z,heavy in sorted(pulses,key=lambda p:p[0]):
  if heavy or t-last>.20:
@@ -337,6 +337,17 @@ for k in range(16):
  f=rng.uniform(140,320)
  voice=sum(np.sin(tau*(f*n*v+1.1*np.sin(17*v)))/n for n in range(1,5))
  mix(t,.018*voice*np.sin(pi*v/.9)**2,float(rng.uniform(-.9,.9)))
+# Original sparse cinematic percussion, with audible upper bass for phone speakers.
+for beat in np.arange(1.5,finish,.75):
+ if any(abs(beat-t)<.22 for t,z,h in pulses if h):continue
+ v=np.arange(int(sr*.24))/sr
+ f=48 if int(beat/.75)%4==0 else 65
+ kick=(np.sin(tau*(f*v+1.1*(1-np.exp(-v/.028))))+.28*np.sin(tau*2*f*v))*np.exp(-v/.065)*(1-np.exp(-v/.004))
+ mix(float(beat),.075*kick,0)
+for j,f in enumerate((261.63,329.63,392,523.25)):
+ v=np.arange(int(sr*.7))/sr
+ tone=(np.sin(tau*f*v)+.23*np.sin(tau*2*f*v))*np.exp(-v/.28)*(1-np.exp(-v/.018))
+ mix(finish+.14*j,.12*tone,0)
 audio=np.tanh(audio*1.42)
 audio*=.86/max(.01,np.max(abs(audio)))
 with wave.open(modes[mode]+'.wav','wb') as f:
