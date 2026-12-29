@@ -193,7 +193,7 @@ def frame(k):
   for delta in (-16,16):d.ellipse(box(*xy(rect(401,radians(a+delta))),15),'white')
   for n in range(3):
    d.line([xy(rect(397+n*20,radians(a+h))) for h in (-6,0,6)],mint,7)
- elif mode in (3,5):
+ elif mode in (3,5,8,9):
   scores,blocks=extra[idx]
   if mode==3:
    for i in range(2):
@@ -202,7 +202,9 @@ def frame(k):
   else:
    for z in blocks:
     x,y=xy(z)
-    d.rounded_rectangle((x-38,y-27,x+38,y+27),9,'#b35c26','#ffda66',5)
+    d.rounded_rectangle((x-38,y-23,x+38,y+31),7,'#351c17')
+    d.rounded_rectangle((x-38,y-27,x+38,y+23),7,accent,'#fff0ae',3)
+    d.line((x-32,y+17,x+32,y+17),'#513b35',4)
     d.line((x-30,y-15,x+30,y-15),'#fff0ae',6)
  elif mode==6:
   r=48+15*clock
@@ -236,9 +238,12 @@ def frame(k):
   x,y=xy(p[i]-shift)
   if mode==0 and not 416<y<1364:continue
   if mode not in (0,4):paste(im,shadow,x+4,y+9)
-  paste(im,glows[i],x,y)
+  if mode not in (0,4):
+   for q in range(3,0,-1):
+    old=data[max(0,idx-q*3)].get(i,p[i]);ox,oy=xy(old-shift)
+    d.ellipse(box(ox,oy,9-q),fill=colors[i])
   paste(im,icons[i],x,y)
- title=('WORLD CUP RACE','COUNTRY KNOCKOUT','FLAG RING ESCAPE','WORLD CUP DUEL','COUNTRY MAZE','NATION TOWER','GRAVITY CUP','LAVA WORLD CUP')[mode]
+ title=titles[mode]
  sub=rules[mode]
  if t<1.25:title='PICK YOUR COUNTRY'
  if mode in (1,6,7):
@@ -264,7 +269,7 @@ def frame(k):
  for i in range(2 if mode in (3,4) else 6):
   x=435+i*170 if mode in (3,4) else 145+i*145
   d.rounded_rectangle((x-63,1433,x+63,1498),15,'#0a1222',colors[i] if i in live else '#29354b',3)
-  label(x,1464,(names[i]+(' '+str(scores[i]) if mode in (3,5) else '')) if i in live else '×',32,colors[i] if i in live else '#61718a')
+  label(x,1464,(names[i]+(' '+str(scores[i]) if mode in (3,5,8,9) else '')) if i in live else '×',32,colors[i] if i in live else '#61718a')
  msg='WHICH COUNTRY WILL WIN?' if t<4 else 'CHEER FOR YOUR COUNTRY' if t<8 else 'FOLLOW FOR THE NEXT WORLD CUP'
  label(520,1563+int(4*sin(t*5)),msg,36,mint)
  return im
@@ -288,40 +293,32 @@ def air(v,width):
  a=rng.standard_normal(len(v))
  return np.convolve(a,np.hanning(width),'same')/np.sqrt(width)
 def thump(t,z,heavy):
- v=np.arange(int(sr*(.78 if heavy else .31)))/sr
- base=53 if heavy else rng.uniform(77,100)
- # Short downward pitch transient, mono low end, stereo contact layer.
- phase=tau*(base*v+(3.2 if heavy else 2.4)*(1-np.exp(-v/.022)))
- env=(1-np.exp(-v/.002))*np.exp(-v*(7 if heavy else 20))
- body=np.sin(phase)+.39*np.sin(2*phase)+.16*np.sin(3*phase)
- gain=.85 if heavy else .43
- mix(t,gain*env*body,0)
- contact=air(v,34)*np.exp(-v/.024)+.47*air(v,118)*np.exp(-v/.09)
- mix(t,gain*contact*(1-np.exp(-v/.001)),.6*max(-1,min(1,z.real/460)))
+ v=np.arange(int(sr*(.48 if heavy else .14)))/sr
+ pan=.55*max(-1,min(1,z.real/460))
+ env=(1-np.exp(-v/.0015))
+ glass=sum(a*np.sin(tau*f*v)*np.exp(-v/d) for a,f,d in [( .19,920,.025),(.12,1570,.018),(.07,2410,.012)])
+ mix(t,glass*env,pan)
  if heavy:
-  for pan in [-.62,.62]:
-   mix(t,.19*air(v,78)*np.exp(-v/.16)*(1-np.exp(-v/.016)),pan)
-# Sparse impacts and soft, band-limited stadium reactions.
+  mix(t,.64*np.sin(tau*(55*v+.8*(1-np.exp(-v/.025))))*env*np.exp(-v/.11),0)
+ else:
+  mix(t,.14*np.sin(tau*125*v)*env*np.exp(-v/.035),0)
 last=-10
 for t,z,heavy in sorted(pulses,key=lambda p:p[0]):
- if heavy or t-last>.65:
+ if heavy or t-last>.20:
   thump(t,z,heavy)
   last=t
-def crowd(t,duration,gain):
- v=np.arange(int(sr*duration))/sr
- env=np.sin(pi*v/duration)**.7
- for pan in (-.75,.75):
-  noise=air(v,160)-air(v,480)*.25
-  chant=(.65+.35*np.sin(tau*3.1*v+pan))
-  mix(t,gain*noise*env*chant,pan)
-for h,i,z in out[:-1]:crowd(h+1.25,.85,.055)
-thump(0,0j,True)
-thump(replay,0j,True)
-thump(finish,0j,True)
-crowd(finish,2.35,.16)
-for j,f in enumerate((130.81,164.81,196,261.63)):
- v=np.arange(int(sr*.65))/sr
- mix(finish+j*.14,.13*np.sin(tau*f*v)*np.exp(-5*v)*(1-np.exp(-v/.015)),0)
+# Discrete applause transients instead of sustained hiss.
+for k in range(90):
+ t=finish+rng.uniform(.03,2.15)
+ v=np.arange(int(sr*.055))/sr
+ clap=air(v,12)*np.exp(-v/.009)*(1-np.exp(-v/.001))
+ mix(t,.10*clap,float(rng.uniform(-.85,.85)))
+for k in range(16):
+ t=finish+rng.uniform(.02,.8)
+ v=np.arange(int(sr*.9))/sr
+ f=rng.uniform(140,320)
+ voice=sum(np.sin(tau*(f*n*v+1.1*np.sin(17*v)))/n for n in range(1,5))
+ mix(t,.018*voice*np.sin(pi*v/.9)**2,float(rng.uniform(-.9,.9)))
 audio=np.tanh(audio*1.42)
 audio*=.86/max(.01,np.max(abs(audio)))
 with wave.open(modes[mode]+'.wav','wb') as f:
