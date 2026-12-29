@@ -420,7 +420,36 @@ void vine(){
  }
  for(int j=0;j<5;j++)blade(307+j*37+loadShift(),558,1.93,.26,0x84cf39,0x377836);
 }
+
+// Additional worlds share the original Cairo palette, gradients and path primitives.
+void adventure_world(D t,int mode){
+ setting=mode;
+ if(mode==7){
+  grad(0,720,0x65b9df,0xffe4a5);cairo_paint(c);
+  oval(1030,100,65,65,0xffefb0);
+  for(int j=0;j<7;j++){D x=fmod(j*240+t*8,1600.)-140;col(0xffffff,.65);oval(x,100+j%3*55,90,24);}
+  grad(300,240,0x42b5c8,0x176c91);cairo_rectangle(c,0,300,1280,240);cairo_fill(c);
+  for(int j=0;j<18;j++){D y=320+j*11;col(0xc9f8ef,.45);oval(fmod(j*173+t*24,1450.)-80,y,45+j*2,2);}
+  grad(485,235,0xffe3a4,0xc99759);M(0,505);B(300,440,650,560,1280,480);L(1280,720);L(0,720);cairo_fill(c);
+  for(int j=0;j<55;j++){D x=fmod(j*137.,1280.),y=550+fmod(j*37.,165.);oval(x,y,3,1,0xb78a55);}
+ }else if(mode==8){
+  grad(0,720,0x151b49,0xc48caa);cairo_paint(c);
+  oval(1010,108,70,70,0xffe3ad);
+  for(int j=0;j<45;j++){D x=fmod(j*197.,1280.),y=fmod(j*73.,300.);col(0xfff4cb,.5+.4*sin(t*2+j));oval(x,y,2,2);}
+  for(int j=0;j<5;j++){D x=250+j*160,h=160+55*(j%2);grad(250,220,0xb9a9cb,0x635d91);cairo_rectangle(c,x,440-h,110,h);cairo_fill(c);M(x-15,440-h);L(x+55,350-h);L(x+125,440-h);fill(0x59436e);oval(x+55,470-h,13,24,0xffd88d);}
+  grad(460,260,0x758e83,0x364f54);cairo_rectangle(c,0,460,1280,260);cairo_fill(c);
+  for(int j=0;j<9;j++){D x=j*160;col(0xd5b5e4,.6);oval(x,560+20*sin(j),12,5);}
+ }else{
+  grad(0,720,0x080e29,0x34365f);cairo_paint(c);
+  for(int j=0;j<100;j++){D x=fmod(j*197.,1280.),y=fmod(j*73.,460.);col(0xe4f2ff,.5+.4*sin(t*1.4+j));oval(x,y,1+j%3,1+j%3);}
+  grad(70,210,0x8cc8dc,0x4a598f);oval(960,170,120,120);
+  grad(470,250,0x9e9ab1,0x48475d);M(0,510);B(320,440,870,550,1280,470);L(1280,720);L(0,720);cairo_fill(c);
+  for(int j=0;j<12;j++){D x=j*119,y=560+fmod(j*41.,130.);oval(x,y,38,9,0x66647c);oval(x,y-3,29,5,0x858197);}
+ }
+}
+
 void world_background(D t,int mode){
+ if(mode>=7){adventure_world(t,mode);return;}
  setting=mode;
  if(mode<4){forest_background(t,mode);return;}
  grad(0,720,0x8bcbe8,0xffe9ba);cairo_paint(c);
