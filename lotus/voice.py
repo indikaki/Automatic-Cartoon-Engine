@@ -1,3 +1,4 @@
+from voiceset import filters
 import pathlib, subprocess, wave, unicodedata, math
 def speech(text, model, dest):
     if model not in ("ashoka","dilu"): raise ValueError("Unknown voice")
@@ -13,13 +14,14 @@ def audio(scene,tmp,i):
     if not 0<=offset<=30: raise ValueError("Invalid lead")
     for j,line in enumerate(lines):
         p=tmp/f"voice-{i}-{j}.wav"
-        speech(line["text"],line.get("voice","dilu"),p)
+        model,fx=filters(scene,line)
+        speech(line["text"],model,p)
         q=tmp/f"normalized-{i}-{j}.wav"
-        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af",f"adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.4","-ar","48000","-ac","1",str(q)],check=True)
+        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af",f"{fx},adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.28","-ar","48000","-ac","1",str(q)],check=True)
         parts.append(q)
         with wave.open(str(q)) as w: length=w.getnframes()/w.getframerate()
         if j==0: length-=offset
-        cues.append((line.get("speaker",""),offset,offset+max(0,length-.4)))
+        cues.append((line.get("speaker",""),offset,offset+max(0,length-.28)))
         offset+=length
     if not parts: return None,0,[]
     manifest=tmp/f"audio-{i}.txt"

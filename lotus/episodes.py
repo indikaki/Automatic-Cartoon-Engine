@@ -9,29 +9,29 @@ ROLES = [("rabbit","bear"),("bear","lion"),("rabbit","lion"),("bear","rabbit")]
 # Each entry defines a different physical problem and solution.
 PLOTS = [
  ("හුළඟට ගිය සරුංගලය","kite",
-  "මගේ සරුංගලේ වලාකුළටත් උඩින් යයිද බලමු!",
-  "අයියෝ! නූල අතෑරුණා!",
-  "කලබල වෙන්න එපා. මට උඩින් ඒක පේනවා!",
-  "ඔයා නූල පහළට ගේන්න. මම අල්ලගන්නම්!",
-  "මෙන්න නූල! දැන් අපි දෙන්නම අල්ලගෙන යවමු."),
+  "ඒයි බලන්නකෝ! මගේ සරුංගලේ කොච්චර උඩද!",
+  "අයියෝ! නූල අත ඇරුණා!",
+  "ටිකක් ඉන්න! මට නූල පේනවා!",
+  "කිකී, ඔන්න ඔය නූල මට දෙන්න!",
+  "අම්මෝ, ඇති යාන්තම්! මටත් අල්ලන්න දෙන්නකෝ!"),
  ("පුංචි බෝලේ ලොකු පිම්ම","ball",
-  "මේ බෝලෙ මටත් වඩා උඩ පනිනවා!",
-  "අන්න! ඒක වතුරට යනවා!",
-  "ගල් දෙක මැද්දෙන් බලන්න. රතු පාටට දිලිසෙන්නේ ඒකයි!",
-  "ඔන්න මම මේ පැත්තෙන් නවත්තන්නම්!",
-  "හරි! දැන් ඔයාගේ වාරේ. මටත් පාස් කරන්න!"),
+  "අම්මෝ! මේක උඩ පනින තරම්!",
+  "අනේ! බෝලෙ වතුරට යයි!",
+  "අන්න අර ගල් දෙක මැද්දෙ!",
+  "හරි හරි, මං මේ පැත්තෙන් අල්ලන්නම්!",
+  "දැන් මගේ වාරේ! මෙහාට එවන්නකෝ!"),
  ("අන්තිම අඹ ගෙඩිය","mango",
-  "අද ඉදුණු අඹ ගෙඩියක් දැක්කොත් මම තනියම කනවා!",
-  "ඕං වැටුණා! ඒත් අර යාළුවත් බඩගින්නේ නේද?",
-  "ගහේ තවත් අඹ නෑ. ඔය එක විතරයි.",
-  "ඔයා කන්න යාළුවේ. මං හෙට එන්නම්.",
-  "ඉන්න! බාගෙ බාගෙ කෑවොත් අපි දෙන්නටම ඇති!"),
+  "අන්න අඹ ගෙඩියක්! ඒක මගේ හොඳේ!",
+  "අප්පේ! ඔයාටත් බඩගිනිද?",
+  "ගහේ වෙන අඹ නෑනේ!",
+  "කමක් නෑ. ඔයා කන්නකෝ.",
+  "ඇයි අනේ? අපි දෙන්නා බෙදාගෙන කමු!"),
  ("පියාඹන මල","wings",
-  "අර බලන්න! මලක් පියාඹනවා!",
-  "අල්ලන්න ගියාම තවත් ඈතට යනවනේ!",
-  "ඒ මලක් නෙවෙයි. සමනලයෙක්! ටිකක් නිශ්ශබ්ද වෙන්න.",
-  "හෙමින් අත දික් කරලා බලමුද?",
-  "ෂ්! මෙන්න එයා තනියම ළඟට ආවා!"),
+  "අන්න! මලක් පියාඹනවා!",
+  "ඇයි අනේ ඈතට යන්නේ?",
+  "ඒ මලක් නෙවෙයි අනේ! සමනලයෙක්!",
+  "මං අත දික් කරලා බලන්නද?",
+  "අනේ බලන්නකෝ! අත උඩටම ආවා!"),
 ]
 
 def episode(index):
@@ -46,7 +46,7 @@ def episode(index):
         return dict(type="parrot",speaker=NAMES["parrot"],x=1250,y=255,dx=-320,scale=1.03,face=-1)
     scenes=[]
     def beat(label,cast,seconds,speaker=None,text=None,lead=.5,place="forest_waterfall"):
-        lines=[] if not speaker else [dict(speaker=NAMES[speaker],text=text,voice="ashoka" if speaker in ("bear","lion") else "dilu")]
+        lines=[] if not speaker else [dict(speaker=NAMES[speaker],text=text)]
         scenes.append(dict(visual=label,actors=cast,duration=seconds,dialogue=lines,lead=lead,
                            background=place,prop=prop,beat=len(scenes),directed=True))
     beat("කැලෑවට පැමිණීම",[actor(hero,131,309)],3.45)
@@ -59,6 +59,11 @@ def episode(index):
     beat("හිරු බැස යද්දී යාළුවෝ සතුට සමරති",[actor(hero,465,0,1,"clap"),actor(friend,795,0,-1,"clap"),scout()],3.8,place="forest_sunset")
     if prop=="kite":
         scenes[5]["duration"]=5.8
+        scenes[5]["lead"]=3.76
+        scenes[5]["dialogue"]=[dict(speaker=NAMES[friend],text="හරි! අල්ලගත්තා!",mood="excited")]
+        scenes[7]["lead"]=.38
+        scenes[7]["dialogue"]=[dict(speaker=NAMES[friend],text="දැන් අත අරින්න එපා හොඳේ!",mood="gentle"),
+                                dict(speaker=NAMES[hero],text="නෑ නෑ, මං අල්ලන් ඉන්නේ!",mood="happy")]
         scenes[6]["actors"][0]=actor(hero,578,110)
         scenes[6]["lead"]=1.93
         scenes[7]["actors"]=[actor(hero,688),actor(friend,914,0,-1)]

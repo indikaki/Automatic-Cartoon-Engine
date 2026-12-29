@@ -165,7 +165,7 @@ def parse(raw):
             stage,body=body.split(")",1)
             current["visual"]+=" "+stage[1:]
         body=body.strip(' “”"')
-        if body:current["dialogue"].append({"speaker":name,"text":body,"voice":"ashoka" if names.get(name) in ("lion","bear","rabbit") else "dilu"})
+        if body:current["dialogue"].append({"speaker":name,"text":body})
     if not scenes:raise ValueError("Empty script")
     for scene in scenes:
         if not scene["visual"].strip():

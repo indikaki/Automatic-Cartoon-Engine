@@ -9,7 +9,7 @@ def drawing_source(original):
     source = "double voiceLevel=0,wingFold=0;\n" + original.split("int main(){")[0]
     # Keep lake.cpp intact. Fold the same feather paths on touchdown.
     changes = {
-        "14+4*w,30,17": "14+12*voiceLevel,30,17+10*voiceLevel",
+        "14+4*w,30,17": "14+9*voiceLevel,30,17+8*voiceLevel",
         "D f=sin(t*21),w=cos(t*21);":
             "D f=sin(t*21)*(1-wingFold),w=cos(t*21)*(1-wingFold);",
         "1.15*f+.12,far?.87:1);":

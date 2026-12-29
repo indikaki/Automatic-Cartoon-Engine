@@ -1,3 +1,4 @@
+D lipForm=0;
 // Dialogue cues are expressed in seconds. Target positions use the design grid.
 struct Performance {
  D targetX=0,targetY=0,weight=0,speaking=0,alarm=0,joy=0;
@@ -44,13 +45,19 @@ void rabbitVest(D turn){
 void muzzle(bool hare,bool lion,bool fawn,int cream,D speech,D worry,D joy,D yaw){
  push(4*yaw,0);
  grad(8,46,0xfffcde,cream);oval(0,27,fawn?25:33,24);
- D gap=2+speech*12+joy*4+worry*3;
- D edge=31-joy*4+worry*8,span=14+joy*3-worry*4;
- D center=34-5*worry;
- M(-span,edge);B(-5,center,5,center,span,edge);
- B(8,35+gap,-8,35+gap,-span,edge);fill(0x592039);
- if(gap>5)oval(0,34+.58*gap,span*.43,gap*.16,0xff828a);
- if(hare)for(int i:{-1,1})oval(i*2.7,34,2.6,4,0xffffff);
+ D rounded=max(0.,-lipForm),wide=max(0.,lipForm);
+ D edge=34-joy*2+worry*3;
+ D span=(11+joy*2-2*worry+3*wide)*(1-.51*rounded);
+ D gap=speech*(10+3*rounded-2*wide);
+ if(gap<.85){
+  M(-span,edge);B(-5,edge+3-6*worry,5,edge+3-6*worry,span,edge);stroke(0x62253c,2.1);
+ }else{
+  M(-span,edge);B(-span*.5,edge+1-gap*.4,span*.5,edge+1-gap*.4,span,edge);
+  B(span*.87,edge+gap+2,-span*.87,edge+gap+2,-span,edge);fill(0x51203a);
+  if(gap>4)oval(0,edge+gap*.52,span*.49,gap*.18,0xf88787);
+  if(hare&&!rounded)for(int i:{-1,1})oval(i*2.15,edge+.9,2.1,1.65,0xffffff);
+  else if(wide>.33)oval(0,edge,span*.64,1.1,0xfffaec);
+ }
  for(int j:{-1,1}){
   oval(j*10,23,fawn?11:14,9,cream);
   if(!fawn)for(int n=0;n<3;n++)oval(j*(14+4*n),21+n%2*4,1.1,1.2,0xbb7959);
