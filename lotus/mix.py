@@ -68,3 +68,35 @@ def atmosphere(scene,speech,duration,tmp,index):
     with wave.open(str(dest),'wb') as f:
         f.setparams((1,2,rate,0,'NONE','NONE'));f.writeframes(bed.tobytes())
     return dest
+
+def stereo_atmosphere(scene,speech,duration,tmp,index):
+    """Preserve existing effects, center dialogue and add a ducked spatial ambience."""
+    mono=atmosphere(scene,speech,duration,tmp,index)
+    with wave.open(str(mono)) as f:
+        base=array.array('h',f.readframes(f.getnframes()))
+    rng=random.Random(10000+index)
+    voice=array.array('h')
+    if speech:
+        with wave.open(str(speech)) as f:
+            voice.frombytes(f.readframes(len(base)))
+    result=array.array('h')
+    left=right=0.
+    level=0.
+    water=scene.get("background") in ("coast","forest_waterfall","waterfall_rocks","lotus_lake")
+    for i,s in enumerate(base):
+        v=voice[i] if i<len(voice) else 0
+        level=max(abs(v),level*.9995)
+        duck=1/(1+level/1800)
+        left=.97*left+.03*rng.uniform(-1,1)
+        right=.97*right+.03*rng.uniform(-1,1)
+        t=i/48000
+        gain=(850 if water else 230)*duck
+        if water: gain*=.75+.25*math.sin(t*1.7)
+        center=.87*v+(s-.87*v)*(.35+.65*duck)
+        for side in (left,right):
+            result.append(max(-30000,min(30000,round(center*.90+gain*side))))
+    dest=tmp/f"stereo{index}.wav"
+    with wave.open(str(dest),"wb") as f:
+        f.setparams((2,2,48000,0,"NONE","NONE"))
+        f.writeframes(result.tobytes())
+    return dest
