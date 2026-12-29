@@ -3,9 +3,9 @@ import random
 from cmath import rect,phase
 from math import pi,cos,sin,tau
 
-modes=['country','knockout','escape','battle','maze','tower','gravity','lava']
-titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING']
-rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA']
+modes=['country','knockout','escape','battle','maze','tower','gravity','lava','brick','domino']
+titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING','BRICK BREAKER','DOMINO CRUSH']
+rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA','SMASH THE MOST BRICKS','CLEAR THE MOST BLOCKS']
 
 def batch(seed):
     return random.Random(seed).sample(modes,3)
@@ -59,7 +59,9 @@ def simulate(mode,seed):
     if mode==3:p={0:-260+0j,1:260+0j}
     v={i:rect(r.uniform(390,580),r.random()*tau) if not race else r.uniform(-130,130)+100j for i in p}
     pegs=[complex(x+r.uniform(-25,25),340+390*j+r.uniform(-50,50)) for j in range(15) for x in ([-330,-110,110,330] if j%2 else [-240,0,240])] if race else []
-    bricks={complex(x,y) for x in (-90,0,90) for y in range(-140,141,70)} if mode==5 else set()
+    bricks={complex(x,y) for x in (-90,0,90) for y in range(-140,141,70)} if mode in (5,8,9) else set()
+    if mode==8:bricks={complex(x,y) for x in range(-180,181,90) for y in (-105,-35,35,105)}
+    if mode==9:bricks={rect(180,j*tau/12) for j in range(12)}
     score=[0]*6
     data=[];events=[];hits=[];states=[]
     for k in range(120*32):
@@ -80,8 +82,8 @@ def simulate(mode,seed):
                     p[i]+=n*(radius-abs(d)/2)
                     p[j]-=n*(radius-abs(d)/2)
                     if rel<0:
-                        v[i]-=rel*n
-                        v[j]+=rel*n
+                        v[i]-=.96*rel*n
+                        v[j]+=.96*rel*n
                         hits.append((t,p[i]-radius*n,0))
             if race:
                 if abs(p[i].real)>408:
@@ -100,7 +102,7 @@ def simulate(mode,seed):
                     data[-1]=p.copy()
                     return data,[(t,i,p[i])],hits,i,pegs
                 continue
-            if mode==5:
+            if mode in (5,8,9):
                 for z in sorted(bricks,key=lambda a:(a.real,a.imag)):
                     d=p[i]-z
                     n=d-complex(max(-38,min(38,d.real)),max(-27,min(27,d.imag)))
@@ -125,7 +127,7 @@ def simulate(mode,seed):
                     p[i]=(-1)**i*(-220+0j)
                     v[i]=rect(490,r.random()*tau)
                 else:
-                    v[i]-=2*max(0,(v[i]*n.conjugate()).real)*n
+                    v[i]-=1.92*max(0,(v[i]*n.conjugate()).real)*n
                     hits.append((t,n*440,0))
                     if mode==1 and cos(a-gate(t))>cos(.52):
                         events.append((t,i,p.pop(i)))
@@ -137,7 +139,7 @@ def simulate(mode,seed):
                 data[-1]=p.copy()
                 return data,events,hits,next(iter(p)),states
             if i in p:v[i]*=max(330,min(710,abs(v[i])))/max(.01,abs(v[i]))
-        if (mode==3 and t>=15) or (mode==5 and (not bricks or t>=18)):
+        if (mode==3 and t>=15) or (mode in (5,8,9) and (not bricks or t>=18)):
             w=score.index(max(score))
             if score.count(score[w])>1 or sum(score)<(4 if mode==3 else 11):return
             states[-1]=(tuple(score),tuple(bricks))
@@ -159,6 +161,6 @@ def match(mode,seed):
             times=[0]+[a for a,i,z in events]
             if min(b-a for a,b in zip(times,times[1:]))<last*.032:continue
         if mode==0 and sorted(z.imag for z in data[-1].values())[-2]<5420:continue
-        if mode==5 and not any(t>last-2 and j for t,z,j in hits):continue
+        if mode in (5,8,9) and not any(t>last-2 and j for t,z,j in hits):continue
         return result
     raise RuntimeError((mode,seed,'no suitable heat'))
