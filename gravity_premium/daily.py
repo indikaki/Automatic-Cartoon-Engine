@@ -30,7 +30,7 @@ def xy(z):return round(520+z.real),round(890+z.imag)
 def paste(im,obj,x,y):im.paste(obj,(x-obj.width//2,y-obj.height//2),obj)
 bg=Image.new('RGB',(1080,1920),'#060a18')
 d=ImageDraw.Draw(bg)
-stage=theme.choice(['NEON STADIUM','GOLDEN PALACE','ICE ARENA','COSMIC DOME','VOLCANIC RING','EMERALD GARDEN'])
+stage=['NEON STADIUM','GOLDEN PALACE','ICE ARENA','COSMIC DOME','VOLCANIC RING','EMERALD GARDEN'][(seed//10+seed%10)%6]
 stage_rgb={'NEON STADIUM':(17,53,87),'GOLDEN PALACE':(92,57,12),'ICE ARENA':(16,65,95),'COSMIC DOME':(62,18,94),'VOLCANIC RING':(95,22,8),'EMERALD GARDEN':(12,75,42)}[stage]
 for r in range(970,0,-4):
  a=1-r/970;d.ellipse(box(520,890,r),tuple(6+int(v*a) for v in stage_rgb))
@@ -39,9 +39,42 @@ bg=ImageChops.add(bg,Image.new('RGB',bg.size,hue))
 d=ImageDraw.Draw(bg)
 for i in range(550):
  rng=random.Random(seed+i);x=rng.randrange(1080);y=rng.randrange(1920);d.ellipse(box(x,y,rng.choice([1,2,3])),rng.choice(['#325178','#263359','#40748c']))
+# Distinct procedural scenery, outside the gameplay area.
+scenery=random.Random(seed+983)
+for side in (-1,1):
+ for j in range(15):
+  y=350+j*83
+  x=540+side*(490+scenery.randrange(0,35))
+  if stage=='GOLDEN PALACE':
+   d.rounded_rectangle((x-20,y-34,x+20,y+34),7,'#4b341c','#c18c40',3)
+  elif stage=='ICE ARENA':
+   d.polygon([(x,y-38),(x+24,y),(x,y+35),(x-20,y)],'#24566d','#83cde5')
+  elif stage=='COSMIC DOME':
+   d.ellipse(box(x,y,scenery.randrange(8,22)),outline='#9465d0',width=3)
+  elif stage=='VOLCANIC RING':
+   d.line([(x-20,y-35),(x+12,y-9),(x-8,y+8),(x+20,y+35)],'#d45c28',4)
+  elif stage=='EMERALD GARDEN':
+   for k in range(5):
+    d.ellipse(box(x+scenery.randrange(-22,23),y+scenery.randrange(-30,31),12),'#235a42','#4c9367')
+  else:
+   d.rounded_rectangle((x-12,y-30,x+12,y+30),5,'#143650','#3b98c7',2)
 paste(bg,Image.open('arena.png').convert('RGBA').resize((1040,1040),1),520,890)
-for r in range(90,440,90):d.ellipse(box(520,890,r),outline='#233b53',width=2)
-for i in range(24):d.line([xy(rect(55,i*pi/12)),xy(rect(432,i*pi/12))],'#233b53',2)
+d=ImageDraw.Draw(bg)
+floor=tuple(min(255,18+v//2) for v in stage_rgb)
+if stage in ('NEON STADIUM','COSMIC DOME'):
+ for r in range(90,440,90):d.ellipse(box(520,890,r),outline=floor,width=2)
+ for i in range(24):d.line([xy(rect(55,i*pi/12)),xy(rect(432,i*pi/12))],floor,2)
+elif stage in ('GOLDEN PALACE','ICE ARENA'):
+ for y in range(-400,401,64):
+  x=sqrt(432**2-y*y)
+  d.line([xy(complex(-x,y)),xy(complex(x,y))],floor,3)
+ for x in range(-400,401,64):
+  y=sqrt(432**2-x*x)
+  d.line([xy(complex(x,-y)),xy(complex(x,y))],floor,3)
+else:
+ for j in range(100):
+  z=rect(scenery.uniform(40,410),scenery.random()*tau)
+  d.line([xy(z),xy(z+rect(12,scenery.random()*tau))],floor,3)
 mint='#63fff0';red='#ff3756'
 label(520,134,'G R A V I T Y    /    C L A S H',37,mint)
 label(520,182,stage,28,'#c7e6ff')
