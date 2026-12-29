@@ -31,7 +31,15 @@ def atmosphere(scene,speech,duration,tmp,index):
             v=math.sin(math.tau*(2150*t+2300*t*t)+2*math.sin(53*t)) if chirp else rng.uniform(-1,1)
             env=math.sin(math.pi*t/seconds)**2 if chirp else math.exp(-5*t/seconds)
             bed[a+j]=max(-32767,min(32767,bed[a+j]+int(v*env*volume)))
-    for j in range(0,int(duration),6):
+    if scene.get("prop")=="firefly":
+        for n in range(int(duration*2)):
+            for j in range(3):
+                start=.5*n+j*.061
+                for k in range(1870):
+                    idx=round(start*rate)+k
+                    if idx>=len(bed):break
+                    bed[idx]+=int(92*math.sin(math.pi*k/1870)**2*math.sin(math.tau*(3700+47*n)*k/rate))
+    for j in range(0 if scene.get("prop")!="firefly" else int(duration),int(duration),6):
         for n in range(3):effect(j+.22*n,.17,770,True)
     if scene.get("prop")=="kite":
         beat=scene.get("beat")

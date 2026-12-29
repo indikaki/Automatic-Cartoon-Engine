@@ -9,6 +9,11 @@ def direction(scene,mode,cues):
     prop_id={"kite":1,"ball":2,"mango":3,"wings":4}.get(prop,0) if type(prop)==str else 0
     if type(beat)!=int or not 0<=beat<=7:prop_id=0
     crop=base
+    if prop=="firefly" and type(beat)==int and 0<=beat<=8:
+        cx,cy,z=[(640,360,1),(487,417,1.48),(672,377,1.39),(609,459,1.82),
+                 (954,172,2.38),(628,377,1.11),(637,360,1.015),(633,360,1.04),(628,360,1.04)][beat]
+        zoom=f"cairo_save(c);moonlit=true;shotZoom({cx},{cy},{z}+.044*eased(u),1);"
+        return zoom,f"moonStage({beat},t,u);",f"moonLights({beat},t,u);"
     if prop_id==1:
         # Keep both endpoints in view through the release and catch.
         x,y,z=[(402,388,1.06),(521,398,1.22),(632,360,1.035),

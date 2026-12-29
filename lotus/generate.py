@@ -62,6 +62,8 @@ def render(script,out,frames=False):
                     cues=preview_dialogue(scene,duration)
                 framing,track,objects=direction(scene,mode,cues)
                 prefix+=(ROOT/"direction.hpp").read_text()+(ROOT/"kite.hpp").read_text()
+                moon=bool(track and scene.get("prop")=="firefly")
+                if moon:prefix+=(ROOT/"moon.hpp").read_text()
                 levels,shapes=poses(speech,round(duration*30),cues,scene.get("dialogue",[]))
                 prefix+="\nD shapes[]={"+",".join(map(str,shapes))+"};\n"
                 if frames:
@@ -80,6 +82,10 @@ def render(script,out,frames=False):
                         perch=""
                         age="t" if scene["beat"]==3 else "2."
                         actor=f"forest_bird(1280,241,930,143,1.03,clockTime,{age},1.38,{mouth});"
+                    if moon and kind==3:
+                        perch=""
+                        age="t" if scene["beat"]==4 else "2."
+                        actor=f"forest_bird(1351,296,961,208,1.02,clockTime,{age},1.35,{mouth});"
                     perches.append(perch)
                     focus=""
                     if track and not kite_scene and kind!=3 and scene["beat"] in (1,2,5,6):
@@ -112,6 +118,14 @@ def render(script,out,frames=False):
                             else:
                                 focus+="propReach=kite.share;propHeight=503+10*kite.sway;"
                             if b>=6:focus+="acting.targetX=ox;acting.targetY=oy;"
+                    if moon and kind!=3:
+                        b=scene["beat"]
+                        if b not in (4,):
+                            focus="acting.targetX=ox;acting.targetY=oy;acting.weight=1;"
+                        if b==3 and kind==1:focus+="propReach=eased(t/.48);propHeight=460;"
+                        if b==3 and kind==0:focus+="acting.alarm=.68*eased(t/1.8);"
+                        if b==6 or b==7:focus+="acting.targetX=610;acting.targetY=194;acting.joy=.72;acting.weight=1;"
+                        if b==8:focus+="acting.joy=.76+.22*sin(clockTime*8);"
                     actors.append(f"lipForm=({active})?shapes[i]:0;" + attention_track(a, scene, cues) + "holdReel=false;propReach=0;" + focus + actor)
                 source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}world_background(clockTime,{mode});forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             elapsed_frames+=round(duration*30)
