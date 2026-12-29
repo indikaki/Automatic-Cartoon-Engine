@@ -4,14 +4,14 @@ from math import sin, cos, pi
 rng=random.Random(int(os.getenv('GITHUB_RUN_ID','42')))
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.render.engine='BLENDER_EEVEE_NEXT' if bpy.app.version >= (4,2,0) else 'BLENDER_EEVEE'
 scene.render.resolution_x=1080;scene.render.resolution_y=1920;scene.render.resolution_percentage=100
 scene.render.fps=60;scene.frame_start=1;scene.frame_end=1200
 scene.world.color=(.12,.12,.12)
 def mat(name,c,metal=0,rough=.3,emit=0):
  m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True
  p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
- p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=emit
+ p.inputs['Emission Color' if 'Emission Color' in p.inputs else 'Emission'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=emit
  return m
 dark=mat('Obsidian',(.025,.045,.08),.75);gold=mat('Gold',(.8,.35,.04),.8);cyan=mat('Neon cyan',(.02,.65,1),.3,.25,3)
 palette=[(1,.035,.07),(.02,.3,1),(1,.55,.015),(.02,.85,.25),(.65,.05,1),(.95,.2,.02)]
