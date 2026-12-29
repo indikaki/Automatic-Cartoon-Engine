@@ -1,0 +1,62 @@
+name: Gravity Clash
+on:
+  push:
+    branches: [marble-gp-render-test]
+    paths: ['gravity_clash/**', '.github/workflows/gravity-clash.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '30 12 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: gravity-clash
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install numpy pillow
+      - name: Generate three different games
+        run: python gravity_clash/engine.py --seed "$GITHUB_RUN_ID" --count 3 --out output
+      - name: Validate video streams
+        run: |
+          python - <<'PY'
+          import json, subprocess, pathlib
+          files=list(pathlib.Path('output').glob('*.mp4'))
+          assert len(files)==3
+          for f in files:
+              data=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(f)]))
+              v=next(s for s in data['streams'] if s['codec_type']=='video')
+              assert (v['width'],v['height'],v['r_frame_rate'])==(1080,1920,'60/1')
+              assert any(s['codec_type']=='audio' for s in data['streams'])
+              assert 23.9<=float(data['format']['duration'])<=24.1
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gravity-Clash-Videos
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Optional Telegram delivery
+        env:
+          BOT: ${{ secrets.GRAVITY_TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.GRAVITY_TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$BOT" ] || [ -z "$CHAT" ]; then
+            echo 'Gravity Clash Telegram secrets not configured'
+            exit 0
+          fi
+          for f in output/*.mp4; do
+            curl --fail-with-body --silent --show-error -F "chat_id=$CHAT" -F "video=@$f" -F "caption=$(cat "${f%.mp4}.txt")" "https://api.telegram.org/bot$BOT/sendVideo" > /dev/null
+          done
