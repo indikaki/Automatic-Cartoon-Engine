@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      SOURCE: ${{ github.event.workflow_run.id || inputs.render_run || '52572271746' }}
+      SOURCE: ${{ github.event.workflow_run.id || inputs.render_run || '52578694157' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,28 +46,11 @@ jobs:
       - name: Verify target and deliver videos to Buffer
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: ${{ (github.event_name == 'workflow_run' || (github.event_name == 'push' && github.event.head_commit.message == 'Queue approved championship batches')) && 'schedule' || 'test' }}
+          DELIVERY: ${{ (github.event_name == 'workflow_run' || (github.event_name == 'push' && github.event.head_commit.message == 'Queue approved V3 batch 52578694157')) && 'schedule' || 'test' }}
           BATCH_TIME: ${{ github.event.workflow_run.created_at || '2026-12-29T12:30:00Z' }}
         run: |
           if [ "${{ github.event_name }}" = push ] && [ "$DELIVERY" = schedule ]; then
-            BATCH_TIME=2026-12-31T12:30:00Z python3 -I gravity_delivery/buffer_publish.py
+            BATCH_TIME=2027-01-02T12:30:00Z python3 -I gravity_delivery/buffer_publish.py
           else
             python3 -I gravity_delivery/buffer_publish.py
           fi
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Queue approved championship batches'
-        with:
-          github-token: ${{ github.token }}
-          run-id: '52569804665'
-          name: Gravity-Clash-52569804665
-          path: older-videos
-      - name: Queue previous country batch
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Queue approved championship batches'
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: schedule
-          BATCH_TIME: '2027-01-01T12:30:00Z'
-        run: |
-          mv videos latest-videos
-          mv older-videos videos
-          python3 -I gravity_delivery/buffer_publish.py
