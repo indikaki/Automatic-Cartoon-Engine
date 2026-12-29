@@ -21,12 +21,41 @@ def movement_clause(visual, name, kind):
     return " ".join(options) if options else visual
 
 
+def direct_generated(scene, previous):
+    """Stage automatically inferred casts, without changing explicit choreography."""
+    if scene["background"] == "lotus_lake" or scene.get("rescue"):
+        return
+    actors=scene.get("actors",[])
+    ground=[a for a in actors if a["type"] in ("bear","rabbit","lion","deer","human")]
+    old={a.get("speaker"):a for a in previous.get("actors",[])} if previous and previous["background"]==scene["background"] else {}
+    for a in ground:
+        p=old.get(a.get("speaker"))
+        if p and p["type"]==a["type"]:
+            a["x"]=max(150,min(1130,p["x"]+p.get("dx",0)))
+            a["y"]=max(0,min(720,p["y"]+p.get("dy",0)))
+        if "dx" in a:
+            a["dx"]=max(150-a["x"],min(1130-a["x"],a["dx"]))
+    speakers=[l.get("speaker") for l in scene.get("dialogue",[])]
+    for a in ground:
+        others=[b for b in ground if b is not a]
+        if not others: continue
+        target=next((b for b in others if b.get("speaker") in speakers),others[0])
+        gap=target["x"]-a["x"]
+        if abs(gap)>1 and not a.get("dx"):
+            a["face"]=1 if gap>0 else -1
+        # Only approach when the script explicitly calls for it.
+        clause=movement_clause(scene.get("visual","").lower(),a.get("speaker",""),a["type"])
+        if a.get("action","idle")=="idle" and any(w in clause for w in ("approach","ළඟට ගිහින්","ළඟට එන")) and abs(gap)>230:
+            a["action"]="hop" if a["type"]=="rabbit" else "walk"
+            a["dx"]=(1 if gap>0 else -1)*min(140,abs(gap)-230)
+
 def plan(script):
     if not isinstance(script,dict) or not isinstance(script.get("scenes"),list) or not script["scenes"]:
         raise ValueError("Provide a JSON story with a nonempty scenes list")
     names=script.get("characters",{})
     if not isinstance(names, dict): raise ValueError("characters must map names to species")
     previous = None
+    previous_scene = None
     for idx, scene in enumerate(script["scenes"], 1):
         if not isinstance(scene, dict): raise ValueError(f"Scene {idx} must be an object")
         visual=(scene.get("heading","")+" "+scene.get("visual","")).lower()
@@ -55,7 +84,9 @@ def plan(script):
             if line.get("voice", "dilu") not in ("ashoka","dilu"):
                 raise ValueError(f"Scene {idx}: expected ashoka or dilu")
         scene.setdefault("duration",max(5,3+sum(len(line["text"].split())/2 for line in scene.get("dialogue",[]))))
-        if "actors" in scene: continue
+        if "actors" in scene:
+            previous_scene = scene
+            continue
         speakers=[line.get("speaker","") for line in scene.get("dialogue",[])]
         found={}
         for name,kind in names.items():
@@ -116,6 +147,8 @@ def plan(script):
         if not actors and any(n not in ("","Narrator","කථකයා") for n in speakers): raise ValueError("No supported character matched dialogue")
         if actors or previous != "lotus_lake":
             scene["actors"]=actors
+        direct_generated(scene, previous_scene)
+        previous_scene = scene
     for idx, scene in enumerate(script["scenes"], 1):
         validate(scene, idx)
     script = cast_story(script)
