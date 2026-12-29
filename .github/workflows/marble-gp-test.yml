@@ -27,14 +27,14 @@ jobs:
             sudo apt-get install -y ffmpeg
           fi
           python -m pip install -r requirements.txt
-      - name: Render heat 01
-        run: time python race.py render
+      - name: Render heat 02
+        run: time python heat2.py render
       - name: Check all frames and audio
-        run: python verify.py
+        run: python verify2.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Marble-GP-60fps
-          path: marble_gp/Marble-GP.mp4
+          name: Spin-Zone-60fps
+          path: marble_gp/Spin-Zone.mp4
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
