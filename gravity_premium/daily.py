@@ -30,8 +30,10 @@ def xy(z):return round(520+z.real),round(890+z.imag)
 def paste(im,obj,x,y):im.paste(obj,(x-obj.width//2,y-obj.height//2),obj)
 bg=Image.new('RGB',(1080,1920),'#060a18')
 d=ImageDraw.Draw(bg)
+stage=theme.choice(['NEON STADIUM','GOLDEN PALACE','ICE ARENA','COSMIC DOME','VOLCANIC RING','EMERALD GARDEN'])
+stage_rgb={'NEON STADIUM':(17,53,87),'GOLDEN PALACE':(92,57,12),'ICE ARENA':(16,65,95),'COSMIC DOME':(62,18,94),'VOLCANIC RING':(95,22,8),'EMERALD GARDEN':(12,75,42)}[stage]
 for r in range(970,0,-4):
- a=1-r/970;d.ellipse(box(520,890,r),(6+int(17*a),10+int(53*a),24+int(87*a)))
+ a=1-r/970;d.ellipse(box(520,890,r),tuple(6+int(v*a) for v in stage_rgb))
 hue=random.Random(seed).choice([(8,1,18),(2,12,9),(13,3,5),(1,4,12)])
 bg=ImageChops.add(bg,Image.new('RGB',bg.size,hue))
 d=ImageDraw.Draw(bg)
@@ -42,6 +44,7 @@ for r in range(90,440,90):d.ellipse(box(520,890,r),outline='#233b53',width=2)
 for i in range(24):d.line([xy(rect(55,i*pi/12)),xy(rect(432,i*pi/12))],'#233b53',2)
 mint='#63fff0';red='#ff3756'
 label(520,134,'G R A V I T Y    /    C L A S H',37,mint)
+label(520,182,stage,28,'#c7e6ff')
 balls=[Image.open('orb%d.png'%i).convert('RGBA') for i in range(6)]
 # Lacquer finish with a curved strip light and reflected horizon.
 def coat(ball,shift):
@@ -126,7 +129,14 @@ for i in range(72):
  d=ImageDraw.Draw(bg)
  d.line([xy(rect(402 if i%6 else 392,a)),xy(rect(414,a))],'#427590',3)
 shadow=Image.new('RGBA',(176,176));ImageDraw.Draw(shadow).ellipse(box(88,88,53),(0,0,8,235));shadow=shadow.filter(ImageFilter.GaussianBlur(10))
-accent=theme.choice([mint,'#54bdff','#d684ff','#ffb83f','#62ff97'])
+accent=dict(zip(['NEON STADIUM','GOLDEN PALACE','ICE ARENA','COSMIC DOME','VOLCANIC RING','EMERALD GARDEN'],[mint,'#ffcb62','#a9eaff','#d684ff','#ff6940','#62ff97']))[stage]
+d=ImageDraw.Draw(bg)
+for j in range(24):
+ a=j*tau/24
+ z=rect(490,a)
+ if stage in ('GOLDEN PALACE','EMERALD GARDEN'):d.polygon([xy(z+rect(14,k*tau/4+a)) for k in range(4)],accent)
+ elif stage in ('ICE ARENA','COSMIC DOME'):d.line([xy(rect(477,a)),xy(rect(501,a))],accent,5)
+ else:d.arc(box(520,890,495),degrees(a),degrees(a)+7,accent,5)
 if mode in (0,4):
  d=ImageDraw.Draw(bg)
  d.rectangle((0,372,1080,1409),'#070f22')
