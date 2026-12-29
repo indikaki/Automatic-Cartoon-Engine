@@ -33,6 +33,24 @@ def atmosphere(scene,speech,duration,tmp,index):
             bed[a+j]=max(-32767,min(32767,bed[a+j]+int(v*env*volume)))
     for j in range(0,int(duration),6):
         for n in range(3):effect(j+.22*n,.17,770,True)
+    if scene.get("prop")=="kite":
+        beat=scene.get("beat")
+        def rustle(start,length,level,smooth):
+            x=0.
+            for j in range(round(rate*length)):
+                i=round(start*rate)+j
+                if i>=len(bed):break
+                x=smooth*x+(1-smooth)*rng.uniform(-1,1)
+                bed[i]=max(-32767,min(32767,bed[i]+int(level*x*math.sin(math.pi*j/(rate*length))**2)))
+        if beat in (0,2,6):
+            for n in range(2 if beat==0 else 1):rustle(.69+n*.62,.17,7800,.966)
+        if beat==2:rustle(.03,1.52,4900,.935)
+        if beat==4:
+            for n in range(8):rustle(.38+n*.235,.16,9000,.985)
+        if beat in (3,5):
+            for n in range(5 if beat==3 else 18):rustle(.06+.299*n,.18,3200,.91)
+        if beat==5:
+            for a in (1.51,3.68):rustle(a,.12,4900,.8)
     if scene.get('rescue'):
         for n in range(5):effect(duration*(.54+.048*n),.45,1720,False)
     if any(a.get("action")=="clap" for a in scene.get("actors",[])):

@@ -9,11 +9,19 @@ def direction(scene,mode,cues):
     prop_id={"kite":1,"ball":2,"mango":3,"wings":4}.get(prop,0) if type(prop)==str else 0
     if type(beat)!=int or not 0<=beat<=7:prop_id=0
     crop=base
+    if prop_id==1:
+        # Keep both endpoints in view through the release and catch.
+        x,y,z=[(402,388,1.06),(521,398,1.22),(632,360,1.035),
+               (877,173,2.03),(771,360,1.03),(769,361,1.04),
+               (772,383,1.10),(764,380,1.09)][beat]
+        framing=f"cairo_save(c);shotZoom({x},{y},{z}+.026*eased(u),1);"
+        track=f"kite.sample({beat},t,clockTime);ox=kite.x;oy=kite.y;branch(930,183.17,clockTime);"
+        if beat==5:track+="kite.fly(clockTime);"
+        return framing,track,f"kite.draw({beat},t,clockTime);"
     if prop_id:
         x,y,z=[(415,390,1.1),(568,396,1.36),(711,387,1.18),(903,171,2.05),(887,438,1.37),(753,449,1.54),(727,455,1.42),(640,360,1.06)][beat]
         lead=[0,0,0,1.53,2.25,0,0,0][beat]
-        if beat==5 and prop_id==1:y,z=360,1.07
-        crop=f"cairo_save(c); shotZoom({x},{y},{z}+.047*u,eased((t-{lead})/.45));"
+        crop=f"cairo_save(c); shotZoom({x},{y},{z}+.036*eased(u),1);"
     elif cues and not scene.get("rescue"):
         for name,start,end in cues:
             a=next((actor for actor in scene.get("actors",[]) if actor.get("speaker")==name),None)

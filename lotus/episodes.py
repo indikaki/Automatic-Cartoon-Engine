@@ -57,6 +57,15 @@ def episode(index):
     beat("එකට විසඳුම සොයති",[actor(hero,578),actor(friend,914,0,-1)],3.2)
     beat("සතුට බෙදාගනිති",[actor(hero,578),actor(friend,914,0,-1)],4,hero,e)
     beat("හිරු බැස යද්දී යාළුවෝ සතුට සමරති",[actor(hero,465,0,1,"clap"),actor(friend,795,0,-1,"clap"),scout()],3.8,place="forest_sunset")
+    if prop=="kite":
+        scenes[5]["duration"]=5.8
+        scenes[6]["actors"][0]=actor(hero,578,110)
+        scenes[6]["lead"]=1.93
+        scenes[7]["actors"]=[actor(hero,688),actor(friend,914,0,-1)]
+        for i in (4,5,6,7):
+            if i!=5:
+                scenes[i]["actors"].append(dict(scout(),x=930,dx=0))
+        scenes[5]["visual"]="කිකී නූල පාදවලින් අල්ලා පහළට ගෙනෙයි. යාළුවා එය අල්ලයි."
     return plan(dict(title=title,episode=index,scenes=scenes))
 
 def select(index, folder):

@@ -1,5 +1,5 @@
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
-import json, pathlib, subprocess, tempfile, sys, math
+import json, pathlib, subprocess, tempfile, sys, math, wave
 from voice import audio
 from direction import direction
 from mix import envelope, atmosphere
@@ -16,6 +16,9 @@ def render(script,out,frames=False):
     with tempfile.TemporaryDirectory() as tmp:
         tmp=pathlib.Path(tmp)
         clips=[]
+        elapsed_frames=0
+        pcm=tmp/"dialogue.pcm"
+        pcm.touch()
         for i,scene in enumerate(scenes):
             background=scene.get("background","lotus_lake")
             modes={"forest_waterfall":0,"waterfall_rocks":1,"forest_mud_pit":2,"forest_sunset":3,"village":4,"city":5,"park":6}
@@ -23,6 +26,7 @@ def render(script,out,frames=False):
             speech, seconds, cues=(None,0,[]) if frames else audio(scene,tmp,i)
             duration=max(float(number(scene["duration"],1,120)),seconds+0.5)
             if duration>120: raise ValueError("Scene exceeds 120 seconds")
+            duration=round(duration*30)/30
             source=original.replace("i<300","i<"+str(round(duration*30)))
             if background=="lotus_lake" and "actors" in scene:
                 source=source.replace("for(int j=0;j<2;j++){D v=t-.32-.89*j;bird(-145+215*v,157+55*sin(v*1.12)+j*47+12*sin(v*3),j?.77:1.03,v+j*.3,j);}","")
@@ -47,8 +51,10 @@ def render(script,out,frames=False):
                 if frames:
                     cues=preview_dialogue(scene,duration)
                 framing,track,objects=direction(scene,mode,cues)
-                prefix+=(ROOT/"direction.hpp").read_text()
+                prefix+=(ROOT/"direction.hpp").read_text()+(ROOT/"kite.hpp").read_text()
                 levels=envelope(speech,round(duration*30))
+                # A short attack/release removes mouth chatter between samples.
+                levels=[round((levels[max(0,j-1)]+2*v+levels[min(len(levels)-1,j+1)])/4,4) for j,v in enumerate(levels)]
                 if frames:
                     levels=[.58]*len(levels)
                 prefix+="\nD levels[]={"+",".join(map(str,levels))+"};\n"
@@ -60,17 +66,36 @@ def render(script,out,frames=False):
                     active="||".join(f"(t>={start}&&t<{end})" for speaker,start,end in cues if speaker in (a.get("speaker"),"හැමෝම")) or "false"
                     mouth=f"(({active})?levels[i]:0)"
                     perch, actor = stage(a,kind,action,mouth,mode,rescue=="true",number)
+                    kite_scene=bool(track and scene.get("prop")=="kite")
+                    if kite_scene and kind==3:
+                        perch=""
+                        age="t" if scene["beat"]==3 else "2."
+                        actor=f"forest_bird(1280,241,930,143,1.03,clockTime,{age},1.38,{mouth});"
                     perches.append(perch)
                     focus=""
-                    if track and kind!=3 and scene["beat"] in (1,2,5,6):
+                    if track and not kite_scene and kind!=3 and scene["beat"] in (1,2,5,6):
                         focus="acting.targetX=ox;acting.targetY=oy;acting.weight=1;"
                         if scene["beat"]==2:focus+="acting.alarm=eased(t/.48);"
                         if scene["beat"] in (5,6):focus+="acting.joy=.68*eased(t/1.9);"
                         if kind!=4 and ((scene["beat"]==1 and scene["prop"]=="kite") or (scene["beat"] in (5,6) and a.get("face")==-1)):
                             height=583 if scene["prop"]=="ball" else 541 if scene["prop"]=="kite" else 514
                             focus+=f"propReach=eased(t/.48);propHeight={height};"
-                    actors.append(attention_track(a, scene, cues) + "propReach=0;" + focus + actor)
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});rescue={rescue};{framing}world_background(t,{mode});forest_props({mode},t,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(t);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                    if kite_scene and kind!=3:
+                        b=scene["beat"]
+                        if b in (0,1):
+                            focus="acting.targetX=ox;acting.targetY=oy;acting.weight=1;propReach=1;propHeight=522;acting.joy=.55;holdReel=true;"
+                        elif b==2:
+                            focus+="propReach=1-eased(t/.23);propHeight=522;"
+                        elif b>=5:
+                            focus="acting.weight=1;acting.targetX=kite.hx;acting.targetY=kite.hy;acting.joy=.74*kite.catchWeight;"
+                            if a.get("face")==-1:
+                                focus+="propReach=kite.catchWeight;propHeight=524+9*kite.sway*kite.share;"
+                            else:
+                                focus+="propReach=kite.share;propHeight=503+10*kite.sway;"
+                            if b>=6:focus+="acting.targetX=ox;acting.targetY=oy;"
+                    actors.append(attention_track(a, scene, cues) + "holdReel=false;propReach=0;" + focus + actor)
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}world_background(clockTime,{mode});forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+            elapsed_frames+=round(duration*30)
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
             cpp=tmp/"scene.cpp"; cpp.write_text(source)
@@ -84,13 +109,18 @@ def render(script,out,frames=False):
                 subprocess.run(["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","bgra","-s","1920x1080","-r","30","-i","pipe:0","-c:v","libx264","-pix_fmt","yuv420p","-crf","17","-preset","veryfast",str(clip)],stdin=p.stdout,check=True)
                 if p.wait(): raise RuntimeError("Renderer failed")
             speech=atmosphere(scene,speech,duration,tmp,i)
-            mixed=tmp/f"mixed-{i}.mp4"
-            audio_input=["-i",str(speech)] if speech else ["-f","lavfi","-i","anullsrc=r=48000:cl=mono"]
-            subprocess.run(["ffmpeg","-v","error","-y","-i",str(clip),*audio_input,"-map","0:v","-map","1:a","-af","apad","-c:v","copy","-c:a","aac","-ar","48000","-ac","1","-shortest",str(mixed)],check=True)
-            clips.append(mixed)
+            # Exactly 1600 samples per frame, with only one AAC priming delay.
+            wanted=round(duration*30)*1600
+            with wave.open(str(speech),"rb") as audio_file:
+                if (audio_file.getframerate(),audio_file.getnchannels(),audio_file.getsampwidth())!=(48000,1,2):
+                    raise ValueError("Unexpected mix format")
+                samples=audio_file.readframes(wanted)
+            with pcm.open("ab") as track_file:
+                track_file.write(samples.ljust(wanted*2,b"\0"))
+            clips.append(clip)
         if frames:return
         manifest=tmp/"clips.txt"; manifest.write_text("".join("file '"+str(p)+"'\n" for p in clips))
-        subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy","-movflags","faststart",str(out)],check=True)
+        subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-f","s16le","-ar","48000","-ac","1","-i",str(pcm),"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","160k","-movflags","faststart",str(out)],check=True)
 if __name__=="__main__":
     from plan import parse
     render(parse(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig")),pathlib.Path(sys.argv[2]).resolve(),"--frames" in sys.argv)

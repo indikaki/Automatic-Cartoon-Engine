@@ -72,7 +72,7 @@ def stage(actor, kind, action, mouth, mode, rescue, number):
         duration = max(2,1+math.ceil(distance/(35*scale)))*.235
     return "", f"""if(t>={start}){{
         set_motion({kind},{action},t-{start},{duration},{dx},{dy},{scale},{face});
-        world_actor({kind},{x}+({dx})*travel,{y}+({dy})*travel,{scale},t,{mouth},{action});
+        world_actor({kind},{x}+({dx})*travel,{y}+({dy})*travel,{scale},playing?clockTime:t,{mouth},{action});
     }}"""
 
 

@@ -9,10 +9,7 @@ void trackObject(int p,int b,D t,D u){
  D v=eased(t/1.65),s=eased(t/2.4);
  ox=b<2?604:b==2?604+135*v:739;
  oy=480;
- if(p==1){
-  oy=b<2?256-37*sin(t*3):b==2?256-68*v:b<5?188:b==5?188+175*s:363;
-  ox+=34*sin(t*2)*sin(u*3.14159);
- }else if(p==2){
+ if(p==2){
   oy=b<2?613-231*abs(sin(6.283185*u*3)):b==2?613-187*abs(sin(6.283185*v))*(1-v):613;
   if(b==5){ox+=103*s;oy-=98*sin(s*3.14159);}
   if(b==6){ox=842-192*s;oy-=174*sin(s*3.14159);}
@@ -26,17 +23,7 @@ void trackObject(int p,int b,D t,D u){
 }
 void drawObject(int p,int b,D t,D u){
  if(b==0||b==7)return;
- if(p==1){
-  D x=b==1?513:b<5?ox-86:824;
-  if(b==5){D f=eased(t/2.4);x=653+171*f; D a=eased(t/.52),h=541-236*(1-a);push(x-48+325*(1-a)+327*eased((t-2.42)/.78),h-7-350*eased((t-2.42)/.78),0,.82);cairo_scale(c,t<.5?-1:1,1);bird(0,0,1,t,false);pop();}
-  M(ox,oy+38);B(ox+51,oy+89,x-69,482,x,541);stroke(0x62412f,2.4);
-  push(ox,oy,.19*sin(t*4));
-  for(int j:{-1,1}){
-   M(0,-58);L(47*j,-7);L(0,61);fill(j==1?0xf74555:0xffc42b);
-   M(0,0);L(47*j,-7);L(0,61);fill(j==1?0xff852e:0x1fbbb3);
-  }
-  for(int i=0;i<4;i++){D x=12*sin(t*5+i),y=67+16*i;M(x-9,y-6);L(x+9,y+6);L(x+9,y-6);L(x-9,y+6);fill(0xe9265d);}pop();
- }else if(p==2){
+ if(p==2){
   push(ox,oy,t*4);
   grad(-25,50,0xff7847,0xa61143);oval(0,0,24,24);
   M(-23,0);B(-10,-11,11,-11,23,0);B(8,-4,-7,-4,-23,0);fill(0xffdc69);

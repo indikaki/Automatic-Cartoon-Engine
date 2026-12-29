@@ -65,8 +65,9 @@ void foreground(D t){
  }
  for(int i=0;i<32;i++){D x=rnd()*1280+20*sin(t+i),y=175+rnd()*420+13*sin(2*t+i);col(0xfffb8e,.4+.39*sin(3*t+i));oval(x,y,2,2);}
 }
-D phase,travel,face;
-D propReach=0,propHeight=0;
+D phase,travel,face,clockTime;
+D propReach=0,propHeight=0,pawX=0,pawY=0;
+bool playing=false,holdReel=false;
 bool rescue;
 D pullTime(){return eased((phase-.54)/.33);}
 D loadShift(){return -53*pullTime()+7*sin(phase*65)*sin(pullTime()*3.14159);}
@@ -142,8 +143,8 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  D haul=pullTime();
  if(kind==3){push(x,y);cairo_scale(c,face,1);voiceLevel=mouth;bird(0,0,s,t,false);voiceLevel=0;pop();return;}
  bool pulling=action==2&&phase>.35&&phase<.94&&pose.turn==0;
- bool eat=action==3&&phase<.3;
- D clap=action==3&&!eat?.5+.5*cos(13*t):0;
+ bool eat=action==3&&!playing&&phase<.3;
+ D clap=action==3&&!eat?.5+.5*cos(13*t+.32*kind):0;
  D w=sin(10*t),gait=pose.stride;
  if(rescue&&(lion||kind==0))x+=loadShift();
  if(rescue&&fawn){x=844-278*haul;y=687-60*haul-55*sin(3.14159*haul);face=-1;gait=sin(t*14)*(1-haul);}
@@ -332,7 +333,7 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
  pop();
  if(!fawn&&quad==0){
   for(int j:{-1,1}){
-   if(j>0&&profile>.68)continue;
+   if(j>0&&profile>.68&&!holdReel)continue;
    D px=j*(58-11*turn)+17*gait*j,py=-42+5*sin(t*4+j)-9*turn;
    if(action!=3&&!pulling&&j*yaw>0){
     D wave=gesture*(1-turn);
@@ -360,6 +361,15 @@ void forest_animal(int kind,D x,D y,D s,D t,D mouth,int action=0){
    if(j<0){
     px+=( -12-31*gait-px)*profile;
     py+=(-45+7*abs(gait)-py)*profile;
+   }
+   // Follow the visible arm, including the hop and squash transforms.
+   if(holdReel && j==1){
+    px=77+4*pose.stride;
+    py=(522-y)/s+5*pose.stride;
+   }
+   if(j==(!holdReel&&profile>.68?-1:1)){
+    pawX=x+face*s*(1+.08*pose.squash)*px;
+    pawY=y-hop+s*compression*py;
    }
    limb(shoulder,-94,(shoulder+px)/2+j*6,(py-94)/2+6,px,py,26,k,shade);
    oval(shoulder,-94,13,12,k);
@@ -393,7 +403,7 @@ void forest_props(int mode,D t,D u){
   push(344,266,.05*sin(t*3));for(int j=0;j<6;j++){grad(j*14,26,0xffdf55,0xce5c1d);oval(0,17+j*14,43-4*abs(j-3),15);}oval(0,62,12,9,0x582135);pop();
   for(int j=0;j<4;j++){push(344+92*cos(t*4+j),323+53*sin(t*5+j));oval(0,-7,6,4,0xffffff);oval(0,0,9,6,0xffb319);oval(1,0,3,6,0x271a28);pop();}
  }
- if(mode==3){oval(640,679,130,21,0x973845);for(int j=0;j<12;j++)fruit(542+j*18,666+7*sin(j),j);}
+ if(mode==3&&!playing){oval(640,679,130,21,0x973845);for(int j=0;j<12;j++)fruit(542+j*18,666+7*sin(j),j);}
 }
 void vine(){
  if(!rescue||phase<.35||phase>.94)return;
