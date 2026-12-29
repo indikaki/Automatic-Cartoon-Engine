@@ -60,6 +60,29 @@ def atmosphere(scene,speech,duration,tmp,index):
             for n in range(5 if beat==3 else 18):rustle(.06+.299*n,.18,3200,.91)
         if beat==5:
             for a in (1.51,3.68):rustle(a,.12,4900,.8)
+    # Match ordinary locomotion timing in staging.py and motion.hpp.
+    for actor in scene.get("actors", []):
+        kind=actor.get("type")
+        action=actor.get("action")
+        distance=math.hypot(actor.get("dx",0),actor.get("dy",0))
+        scale=actor.get("scale",1)
+        start=actor.get("start",0)+.24
+        if distance<1 or scene.get("rescue") or scene.get("prop")=="kite":
+            continue
+        if action=="hop":
+            count=max(1,math.floor(distance/(122*scale)+.5))
+            for n in range(count):
+                effect(start+(n+.85)*.62,.10,1250,False)
+        elif action=="walk" and kind in ("human","bear","rabbit","lion","deer"):
+            if kind in ("lion","deer"):
+                count=max(1,math.ceil(distance/(46*scale)))
+                cycle=.42 if kind=="lion" else .37
+                for n in range(count*4):
+                    effect(start+(n+1)*cycle/4,.055,550,False)
+            else:
+                count=max(2,1+math.ceil(distance/(35*scale)))
+                for n in range(count):
+                    effect(start+(n+1)*.235,.075,900,False)
     if scene.get('rescue'):
         for n in range(5):effect(duration*(.54+.048*n),.45,1720,False)
     if any(a.get("action")=="clap" for a in scene.get("actors",[])):
