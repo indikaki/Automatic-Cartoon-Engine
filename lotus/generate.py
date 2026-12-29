@@ -3,7 +3,7 @@ from lips import poses
 import json, pathlib, subprocess, tempfile, sys, math, wave
 from voice import audio
 from direction import direction
-from mix import envelope, atmosphere
+from mix import atmosphere
 from plan import plan
 from staging import drawing_source, stage, attention_track, camera, preview_dialogue
 ROOT=pathlib.Path(__file__).resolve().parent
@@ -32,15 +32,24 @@ def render(script,out,frames=False):
             if background=="lotus_lake" and "actors" in scene:
                 source=source.replace("for(int j=0;j<2;j++){D v=t-.32-.89*j;bird(-145+215*v,157+55*sin(v*1.12)+j*47+12*sin(v*3),j?.77:1.03,v+j*.3,j);}","")
                 source=source.replace("jump(t-1.85,295,516,.84);jump(t-5.68,524,578,1.16);","")
+                # Preserve the original silent lake. Animate only named, speaking actors.
+                if frames:cues=preview_dialogue(scene,duration)
+                levels,shapes=poses(speech,round(duration*30),cues,scene.get("dialogue",[]))
+                if frames:levels=[.5]*len(levels)
+                source="double talking=0,lip=0,jaw[]={"+",".join(map(str,levels))+"},shape[]={"+",".join(map(str,shapes))+"};\n"+source
+                source=source.replace("14+4*w,30,17","14+4*w+8*talking,30,17+6*talking")
+                source=source.replace("B(39,19,33,17,31,9)","B(39+lip,19+7*talking,33-lip,17+7*talking,31,9)")
                 birds=[]; fish=[]
                 for a in scene["actors"]:
                     x=number(a["x"],-200,1480); y=number(a["y"],0,720); s=number(a.get("scale",1),.1,3)
                     start=number(a.get("start",0),0,duration)
+                    active="||".join(f"(t>={begin}&&t<{end})" for name,begin,end in cues if name in (a.get("speaker"),"හැමෝම")) or "false"
+                    face=f"talking=({active})?jaw[i]:0;lip=({active})?shape[i]:0;"
                     if a["type"]=="bird" and a.get("action","fly")=="fly":
                         speed=number(a.get("speed",100),-500,500)
-                        birds.append(f"if(t>={start}) bird({x}+{speed}*(t-{start}),{y}+12*sin(3*(t-{start})),{s},t-{start},{str(bool(a.get('pink',False))).lower()});")
+                        birds.append(face+f"if(t>={start}) bird({x}+{speed}*(t-{start}),{y}+12*sin(3*(t-{start})),{s},t-{start},{str(bool(a.get('pink',False))).lower()});")
                     elif a["type"]=="fish" and a.get("action","jump")=="jump":
-                        fish.append(f"jump(t-{start},{x},{y},{s});")
+                        fish.append(face+f"jump(t-{start},{x},{y},{s});")
                     else: raise ValueError("Unsupported actor or action")
                 source=source.replace("cairo_surface_flush(surf);auto data=", "".join(birds)+"cairo_surface_flush(surf);auto data=")
                 source=source.replace("lotus(244,563", "".join(fish)+"lotus(244,563")

@@ -24,3 +24,23 @@ class Voices(unittest.TestCase):
         self.assertEqual(max(jaw[:9]),0)
         self.assertGreater(max(shape),.7)
         self.assertLess(min(shape),-.7)
+ def test_cross_scene_cast(self):
+    from plan import plan
+    story=dict(voice_cast={"Nila":{"style":"soft","rate":.95}},
+               scenes=[dict(background=bg,actors=[dict(type='human',speaker='Nila',x=300,y=600)],dialogue=[dict(speaker='Nila',text='කොහොමද?')]) for bg in ('village','city','park')])
+    story["scenes"][1]["dialogue"][0]["rate"]=1.1
+    self.assertEqual([s['dialogue'][0]['rate'] for s in plan(story)['scenes']],[.95,1.1,.95])
+ def test_recording(self):
+    from unittest.mock import patch
+    import voice
+    with tempfile.TemporaryDirectory() as d:
+        root=Path(d)
+        with wave.open(str(root/'actor.wav'),'wb') as w:
+            w.setparams((2,2,24000,0,'NONE','NONE'))
+            w.writeframes(b'\0'*96000)
+        with patch.object(voice,'RECORDINGS',root):
+            self.assertRaises(ValueError,voice.recording,'../actor.wav')
+            with patch.object(voice,'speech',side_effect=AssertionError("Unexpected synth")):
+                path,seconds,cues=voice.audio(dict(lead=.25,dialogue=[dict(speaker='Nila',text='හලෝ',recording='actor.wav')]),root,2)
+            self.assertAlmostEqual(seconds,1.53,places=2)
+            self.assertAlmostEqual(cues[0][2],1.25,places=2)

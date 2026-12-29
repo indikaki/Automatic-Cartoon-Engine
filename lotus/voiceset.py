@@ -9,6 +9,11 @@ ROLES={
  "parrot": ("ashoka",1.32,1.12,3.4),
  "lion": ("ashoka",.87,.92,1.5),
  "deer": ("dilu",1.17,1.02,2.1),
+ "bright": ("dilu",1.065,1.04,1.8),
+ "warm": ("ashoka",.97,.95,-1.1),
+ "soft": ("dilu",.96,.94,-1.4),
+ "quick": ("ashoka",1.14,1.11,2.0),
+ "deep": ("ashoka",.87,.92,1.3),
  "narrator": ("dilu",1.,1.,0.),
 }
 MOODS={"normal":(1.,1.),"happy":(1.025,1.04),"worried":(1.04,1.045),
@@ -22,6 +27,9 @@ def profile(scene,line):
     name=line.get("speaker","")
     role=next((a["type"] for a in scene.get("actors",[]) if a.get("speaker")==name), "narrator")
     if name in ("Narrator","කථකයා",""): role="narrator"
+    if "style" in line:
+        role=line["style"]
+        if not isinstance(role,str) or role not in ROLES:raise ValueError("Unknown voice style")
     base=ROLES.get(role)
     if base is None:
         key=hashlib.sha256(str(name).encode()).digest()
@@ -42,3 +50,19 @@ def filters(scene,line):
            "acompressor=threshold=0.14:ratio=2:attack=12:release=120:makeup=1.2",
            "alimiter=limit=0.81:level=0:latency=1"]
     return model,",".join(chain)
+
+def cast_story(script):
+    """Apply defaults once per name. Do not change user-supplied line controls."""
+    cast=script.get('voice_cast',{})
+    if not isinstance(cast,dict):raise ValueError("voice_cast must map character names to options")
+    allowed={'voice','pitch','rate','mood','style'}
+    for name,options in cast.items():
+        if not isinstance(options,dict) or set(options)-allowed:
+            raise ValueError(f"Bad voice options for {name}")
+    for scene in script["scenes"]:
+        for line in scene.get("dialogue",[]):
+            name=line.get('speaker','')
+            if not isinstance(name,str):raise ValueError("Expected a speaker name")
+            for k,v in cast.get(name,{}).items():line.setdefault(k,v)
+            profile(scene,line)
+    return script

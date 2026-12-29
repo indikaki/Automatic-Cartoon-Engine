@@ -1,3 +1,4 @@
+from voiceset import cast_story
 """Convert supported scene descriptions into actor layouts; reject unknown assets."""
 import json
 import math
@@ -95,7 +96,7 @@ def plan(script):
                 if any(x in visual for x in ("අත්පුඩි","clap")): a["action"]="clap"
             else:
                 if kind not in ("bird","fish"): raise ValueError("Unsupported lake character: "+kind)
-                a={"type":kind,"x":100+i*200,"y":170 if kind=="bird" else 550,"action":"fly" if kind=="bird" else "jump","speed":215}
+                a={"type":kind,"speaker":name,"x":100+i*200,"y":170 if kind=="bird" else 550,"action":"fly" if kind=="bird" else "jump","speed":215}
             actors.append(a)
         if scene["background"]=="forest_mud_pit" and {"deer","lion","bear"}<=set(found.values()) and any(w in visual for w in ("අදි","pull","බේර","rescue")):
             scene["rescue"]=True
@@ -110,7 +111,7 @@ def plan(script):
             scene["actors"]=actors
     for idx, scene in enumerate(script["scenes"], 1):
         validate(scene, idx)
-    return script
+    return cast_story(script)
 
 def identify(label):
     label=label.casefold()

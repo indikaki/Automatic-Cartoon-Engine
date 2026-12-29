@@ -6,6 +6,18 @@ def speech(text, model, dest):
     with wave.open(str(dest)) as w:
         if not w.getnframes(): raise ValueError("Empty speech")
         return w.getnframes()/w.getframerate()
+RECORDINGS=pathlib.Path(__file__).resolve().parent/"recordings"
+def recording(filename):
+    if not isinstance(filename,str) or not filename.endswith(".wav") or pathlib.Path(filename).name!=filename or "\\" in filename:
+        raise ValueError("Use a single WAV filename")
+    path=RECORDINGS/filename
+    if RECORDINGS.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError("Missing recording in lotus/recordings")
+    with wave.open(str(path)) as f:
+        if not 0<f.getnframes()/f.getframerate()<=120 or f.getnchannels() not in (1,2):
+            raise ValueError("Use a mono or stereo WAV under two minutes")
+    return path
+
 def audio(scene,tmp,i):
     lines=scene.get("dialogue",[])
     parts=[]
@@ -15,9 +27,13 @@ def audio(scene,tmp,i):
     for j,line in enumerate(lines):
         p=tmp/f"voice-{i}-{j}.wav"
         model,fx=filters(scene,line)
-        speech(line["text"],model,p)
+        if "recording" in line:
+            p=recording(line["recording"])
+            fx="aresample=48000,highpass=f=65,alimiter=limit=0.85:level=0:latency=1"
+        else:
+            speech(line["text"],model,p)
         q=tmp/f"normalized-{i}-{j}.wav"
-        subprocess.run(["ffmpeg","-v","error","-y","-i",str(p),"-af",f"{fx},adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.28","-ar","48000","-ac","1",str(q)],check=True)
+        subprocess.run(["ffmpeg","-v","error","-y","-f","wav","-i",str(p),"-af",f"{fx},adelay={round(offset*1000) if j==0 else 0},apad=pad_dur=0.28","-ar","48000","-ac","1",str(q)],check=True)
         parts.append(q)
         with wave.open(str(q)) as w: length=w.getnframes()/w.getframerate()
         if j==0: length-=offset
