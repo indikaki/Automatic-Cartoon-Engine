@@ -1,4 +1,5 @@
 from lips import poses
+from artwork import plate, CPP as ARTWORK_CPP
 """Script-driven adapter for the original Lotus Lake renderer. No replacement artwork."""
 import json, pathlib, subprocess, tempfile, sys, math, wave
 from voice import audio
@@ -56,6 +57,12 @@ def render(script,out,frames=False):
             if background in modes:
                 mode=modes[background]
                 prefix=drawing_source(original)
+                art=plate(scene)
+                background_draw=f"world_background(clockTime,{mode});"
+                if art:
+                    prefix+=ARTWORK_CPP
+                    # Pass the path as a C++ escaped string, never executable script text.
+                    background_draw="painted_world("+json.dumps(str(art),ensure_ascii=True)+");"
                 perches=[]
                 rescue="true" if scene.get("rescue") else "false"
                 if frames:
@@ -127,7 +134,7 @@ def render(script,out,frames=False):
                         if b==6 or b==7:focus+="acting.targetX=610;acting.targetY=194;acting.joy=.72;acting.weight=1;"
                         if b==8:focus+="acting.joy=.76+.22*sin(clockTime*8);"
                     actors.append(f"lipForm=({active})?shapes[i]:0;" + attention_track(a, scene, cues) + "holdReel=false;propReach=0;" + focus + actor)
-                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}world_background(clockTime,{mode});forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
+                source=prefix+f"int main(){{P surf=cairo_image_surface_create(1,1920,1080);c=cairo_create(surf);cairo_scale(c,1.5,1.5);for(int i=0;i<{round(duration*30)};i++){{D t=i/30.,u=min(1.,t/{duration});clockTime=({elapsed_frames}+i)/30.;playing={str(bool(track)).lower()};rescue={rescue};{framing}{background_draw}forest_props({mode},clockTime,u);{track}"+"".join(perches+actors)+objects+"vine();foreground(clockTime);cairo_restore(c);cairo_surface_flush(surf);fwrite(cairo_image_surface_get_data(surf),4,1920*1080,stdout);}}"
             elapsed_frames+=round(duration*30)
             if frames:
                 source=source.replace("int i=0;i<"+str(round(duration*30))+";i++","int i:{"+",".join(str(int(v*duration*30)) for v in [.09,.49,.72,.92])+"}")
