@@ -4,7 +4,7 @@ from artwork import plate, CPP as ARTWORK_CPP
 import json, pathlib, subprocess, tempfile, sys, math, wave
 from voice import audio
 from direction import direction
-from mix import atmosphere
+from mix import stereo_atmosphere
 from plan import plan
 from staging import drawing_source, stage, attention_track, camera, preview_dialogue
 ROOT=pathlib.Path(__file__).resolve().parent
@@ -168,19 +168,19 @@ def render(script,out,frames=False):
                     continue
                 subprocess.run(["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","bgra","-s","1920x1080","-r","30","-i","pipe:0","-c:v","libx264","-pix_fmt","yuv420p","-crf","17","-preset","veryfast",str(clip)],stdin=p.stdout,check=True)
                 if p.wait(): raise RuntimeError("Renderer failed")
-            speech=atmosphere(scene,speech,duration,tmp,i)
+            speech=stereo_atmosphere(scene,speech,duration,tmp,i)
             # Exactly 1600 samples per frame, with only one AAC priming delay.
             wanted=round(duration*30)*1600
             with wave.open(str(speech),"rb") as audio_file:
-                if (audio_file.getframerate(),audio_file.getnchannels(),audio_file.getsampwidth())!=(48000,1,2):
+                if (audio_file.getframerate(),audio_file.getnchannels(),audio_file.getsampwidth())!=(48000,2,2):
                     raise ValueError("Unexpected mix format")
                 samples=audio_file.readframes(wanted)
             with pcm.open("ab") as track_file:
-                track_file.write(samples.ljust(wanted*2,b"\0"))
+                track_file.write(samples.ljust(wanted*4,b"\0"))
             clips.append(clip)
         if frames:return
         manifest=tmp/"clips.txt"; manifest.write_text("".join("file '"+str(p)+"'\n" for p in clips))
-        subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-f","s16le","-ar","48000","-ac","1","-i",str(pcm),"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","160k","-movflags","faststart",str(out)],check=True)
+        subprocess.run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",str(manifest),"-f","s16le","-ar","48000","-ac","2","-i",str(pcm),"-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","160k","-movflags","faststart",str(out)],check=True)
 if __name__=="__main__":
     from plan import parse
     render(parse(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig")),pathlib.Path(sys.argv[2]).resolve(),"--frames" in sys.argv)
