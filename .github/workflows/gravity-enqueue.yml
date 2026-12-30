@@ -1,0 +1,68 @@
+name: Gravity Clash Generate and Queue Three TikTok Videos
+on:
+  schedule:
+    # Sri Lanka 09:30, 09:50 and 10:20. Generate first, then queue today's
+    # existing 12:00, 18:00 and 22:00 Colombo publishing slots in Buffer.
+    - cron: '0 4 * * *'
+    - cron: '20 4 * * *'
+    - cron: '50 4 * * *'
+  workflow_dispatch:
+    inputs:
+      enqueue:
+        description: 'Queue today’s three generated videos in Buffer (off = read-only audit)'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gravity-buffer-delivery
+  cancel-in-progress: false
+jobs:
+  queue:
+    if: github.ref == 'refs/heads/main' && vars.GRAVITY_PAUSE != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test generation delivery and duplicate protection
+        run: python3 -m unittest discover -s gravity_delivery -p 'test_*.py'
+      - name: Determine today's publishing date and prior generated batch
+        id: clock
+        env:
+          TZ: Asia/Colombo
+        run: |
+          echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+          echo "batch=$(date -d yesterday +%F)" >> "$GITHUB_OUTPUT"
+      - name: Find completed random video batch
+        if: github.event_name == 'schedule' || inputs.enqueue == true
+        id: batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH: ${{ steps.clock.outputs.batch }}
+        run: |
+          bash gravity_delivery/find_batch.sh "$BATCH"
+          grep -q '^run=[0-9]' "$GITHUB_OUTPUT" || { echo "Daily video batch is not ready; next retry will check again."; exit 1; }
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'schedule' || inputs.enqueue == true
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.batch.outputs.run }}
+          name: ${{ steps.batch.outputs.artifact }}
+          path: videos
+      - name: Upload three random videos and schedule existing daily slots
+        if: github.event_name == 'schedule' || inputs.enqueue == true
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          DELIVERY: enqueue
+          BATCH_DAY: ${{ steps.clock.outputs.day }}
+        run: python3 -I gravity_delivery/buffer_publish.py
+      - name: Read-only Buffer audit (manual run without enqueue)
+        if: github.event_name == 'workflow_dispatch' && inputs.enqueue != true
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          DELIVERY: audit
+        run: python3 -I gravity_delivery/buffer_publish.py
