@@ -1,0 +1,54 @@
+name: Gravity Clash Car Racing Previews
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gravity_premium/cars.py'
+      - '.github/workflows/gravity-car-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gravity-car-preview
+  cancel-in-progress: false
+jobs:
+  previews:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install video renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil python3-numpy
+      - name: Validate both racing modes
+        run: python3 gravity_premium/cars.py --test
+      - name: Render Supercar Grand Prix sample
+        env:
+          SEED: '20261231'
+        run: python3 gravity_premium/cars.py supercar_gp "$SEED"
+      - name: Render Coastal GT sample
+        env:
+          SEED: '20261232'
+        run: python3 gravity_premium/cars.py coastal_gt "$SEED"
+      - name: Verify both MP4 samples
+        run: |
+          for f in supercar_gp-20261231.mp4 coastal_gt-20261232.mp4; do
+            test -s "$f"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f" | grep -q '1080,1920,60/1'
+            ffmpeg -v error -xerror -i "$f" -map 0:v -map 0:a -f null -
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gravity-Clash-Car-Racing-Previews
+          path: |
+            supercar_gp-20261231.mp4
+            supercar_gp-20261231.txt
+            coastal_gt-20261232.mp4
+            coastal_gt-20261232.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
