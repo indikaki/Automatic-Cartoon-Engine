@@ -69,7 +69,7 @@ class TestDailyEnqueue(unittest.TestCase):
 
     def test_legacy_sent_slot_is_never_reuploaded(self):
         post={"text":b.marker(self.day,1),"status":"sent",
-              "dueAt":(b.scheduled_due(self.day,1)-dt.timedelta(days=1)).isoformat()}
+              "dueAt":(dt.datetime.now(b.UTC)-dt.timedelta(days=1)).isoformat()}
         self.assertTrue(b.enqueue_existing([post],self.day,1))
 
     def test_hash_used_in_another_slot_fails_closed(self):
