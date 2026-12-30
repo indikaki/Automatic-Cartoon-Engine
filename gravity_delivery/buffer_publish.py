@@ -205,10 +205,8 @@ def scheduled_due(day, slot):
 def enqueue_existing(posts, day, slot, digest=None):
     """Idempotency guard for a Buffer post scheduled for today's slot."""
     tag = release_marker(day, slot)
-    legacy = marker(day, slot)
     expected = scheduled_due(day, slot)
     matching = [p for p in posts if tag in tags(p.get("text")) or
-                legacy in tags(p.get("text")) or
                 (digest and digest in tags(p.get("text")))]
     if not matching:
         # A legacy/unmarked post already occupying this exact TikTok slot is
@@ -228,7 +226,7 @@ def enqueue_existing(posts, day, slot, digest=None):
         raise SystemExit("Duplicate scheduled clip/slot detected. No new post: " + tag)
     post = matching[0]
     post_tags = tags(post.get("text"))
-    if tag not in post_tags and legacy not in post_tags:
+    if tag not in post_tags:
         raise SystemExit("This video hash is already used by another post. No duplicate: " + tag)
     status = post.get("status")
     if status not in ("scheduled", "sent", "sending"):
@@ -271,7 +269,7 @@ def enqueue(org, cid, posts):
         asset = upload(org, file)
         if due <= dt.datetime.now(UTC):
             raise SystemExit("Slot passed while uploading. Asset kept; no late post created.")
-        text = f"{caption} {marker(day, slot)} {release_marker(day, slot)} {digest}"
+        text = f"{caption} {release_marker(day, slot)} {digest}"
         schedule(cid, text, asset, due.isoformat())
         # The mutation is deliberately never retried blindly. A later backup run
         # checks Buffer by marker/hash before attempting any missing slot.
