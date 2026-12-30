@@ -75,7 +75,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y blender ffmpeg python3-pil python3-numpy
-      - name: Verify eight games
+      - name: Verify all fourteen game modes
         run: /usr/bin/python3 gravity_premium/tests.py
       - name: Render arena and marbles once
         run: blender -b -t 4 --python-exit-code 1 -P gravity_premium/arena.py
