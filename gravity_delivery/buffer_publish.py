@@ -207,16 +207,23 @@ def release_window(now, slot):
 
 def release_existing(posts, day, slot, digest=None):
     tag = release_marker(day, slot)
+    legacy = marker(day, slot)
     matching = [p for p in posts if tag in tags(p.get("text")) or
+                legacy in tags(p.get("text")) or
                 (digest and digest in tags(p.get("text")))]
     if not matching:
         return False
-    if len(matching) != 1 or tag not in tags(matching[0].get("text")):
+    if len(matching) != 1:
         raise SystemExit("Duplicate clip/slot detected. No repost: " + tag)
+    post_tags = tags(matching[0].get("text"))
+    if tag not in post_tags and legacy not in post_tags:
+        raise SystemExit("Clip was already used in another slot/date. No repost: " + tag)
     status = matching[0]["status"]
     if status not in ("sent", "sending", "scheduled"):
-        raise SystemExit("Existing Buffer post requires review: " + tag + " " + status)
-    print("Existing release:", tag, status, flush=True)
+        raise SystemExit("Existing Buffer post requires review: " + tag + " status=" + status)
+    print("Existing release:", tag if tag in post_tags else legacy, status,
+          "(legacy marker; preserving duplicate protection)" if legacy in post_tags else "",
+          flush=True)
     return True
 
 
