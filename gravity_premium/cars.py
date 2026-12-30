@@ -111,7 +111,7 @@ def participant_names(mode, seed):
     if mode in ("supercar_gp", "coastal_gt"):
         return COUNTRIES[:]
     if mode == "animal_stampede":
-        return list(ANIMAL_SPECIES)
+        return random.Random(seed).sample(ANIMAL_SPECIES, len(ANIMAL_SPECIES))
     prefix = MODE_RACER_LABELS.get(mode, "RACER")
     return [f"{prefix} {i+1:02d}" for i in range(6)]
 
