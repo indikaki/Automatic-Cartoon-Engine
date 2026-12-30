@@ -1,4 +1,5 @@
 name: Gravity Clash TikTok delivery
+# Read-only connection and queue audit; this workflow never publishes posts.
 on:
   push:
     branches: [main]
