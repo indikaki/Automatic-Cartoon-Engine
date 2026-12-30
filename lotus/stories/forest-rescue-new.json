@@ -1,0 +1,269 @@
+{
+  "title": "වැස්සේ අතරමං වූ පුංචි මුව පැටියා",
+  "characters": {
+    "බූබූ": "bear",
+    "ටිකිරි": "rabbit",
+    "රාජා": "lion",
+    "කිකී": "parrot",
+    "මුවපැටියා": "deer"
+  },
+  "scenes": [
+    {
+      "duration": 13,
+      "background": "forest_waterfall",
+      "visual": "උදෑසන හිරු එළියෙන් දිලිසෙන දිය ඇල්ල අසල බූබූ, ටිකිරි සහ කිකී සතුටින් සෙල්ලම් කරති. ඈතින් පුංචි මුව පැටියෙකුගේ හඬ ඇසේ.",
+      "dialogue": [
+        {
+          "speaker": "කිකී",
+          "voice": "dilu",
+          "text": "යාළුවනේ! අර කැලෑව පැත්තෙන් කවුදෝ උදව් ඉල්ලනවා!"
+        },
+        {
+          "speaker": "ටිකිරි",
+          "voice": "ashoka",
+          "text": "අපි ඉක්මනට ගිහින් බලමු!"
+        }
+      ],
+      "actors": [
+        {
+          "type": "parrot",
+          "x": 90,
+          "y": 279,
+          "scale": 1.14,
+          "dx": 570,
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle",
+          "face": 1
+        },
+        {
+          "type": "rabbit",
+          "x": 1120,
+          "y": 624,
+          "scale": 1.19,
+          "dx": -665,
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "hop",
+          "face": 1,
+          "start": 2.9
+        }
+      ],
+      "lead": 2.25
+    },
+    {
+      "duration": 18,
+      "background": "waterfall_rocks",
+      "visual": "වැස්සෙන් තෙමුණු මඩ වළක් අසල පුංචි මුව පැටියා බියෙන් සිටියි. බූබූ සහ ටිකිරි ප්‍රවේශමෙන් ළඟා වෙති.",
+      "dialogue": [
+        {
+          "speaker": "මුවපැටියා",
+          "voice": "dilu",
+          "text": "අනේ මට මෙතනින් එළියට එන්න බැහැ. මට බයයි!"
+        },
+        {
+          "speaker": "බූබූ",
+          "voice": "ashoka",
+          "text": "බය වෙන්න එපා පුංචි යාළුවා. අපි ඔයාව බේරගන්නම්."
+        },
+        {
+          "speaker": "ටිකිරි",
+          "voice": "ashoka",
+          "text": "කිකී, ඉක්මනට රාජාට පණිවිඩය කියන්න!"
+        }
+      ],
+      "actors": [
+        {
+          "type": "bear",
+          "x": 498,
+          "y": 631,
+          "scale": 1.32,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "idle",
+          "face": 1
+        },
+        {
+          "type": "rabbit",
+          "x": 754,
+          "y": 632,
+          "scale": 1.05,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "idle",
+          "face": -1
+        },
+        {
+          "type": "parrot",
+          "x": 1360,
+          "y": 295,
+          "scale": 1.02,
+          "dx": -640,
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle",
+          "face": -1
+        }
+      ],
+      "lead": 1.85
+    },
+    {
+      "duration": 18,
+      "background": "forest_mud_pit",
+      "visual": "රාජා සහ බූබූ ශක්තිමත් වැලක් අල්ලාගෙන මුව පැටියාට උදව් කරති. කිකී ඉහළින් පියාඹා ආරක්ෂිත මාර්ගය පෙන්වයි. ටිකිරි මුව පැටියාට ධෛර්යය දෙයි.",
+      "dialogue": [
+        {
+          "speaker": "රාජා",
+          "voice": "ashoka",
+          "text": "හැමෝම සූදානම්ද? අපි එකට අදිමු!"
+        },
+        {
+          "speaker": "බූබූ",
+          "voice": "ashoka",
+          "text": "හරි රාජා! පුංචි යාළුවා, වැල තදින් අල්ලගන්න!"
+        }
+      ],
+      "actors": [
+        {
+          "type": "lion",
+          "x": 436,
+          "y": 645,
+          "scale": 1.14,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "රාජා",
+          "action": "pull",
+          "face": 1
+        },
+        {
+          "type": "bear",
+          "x": 249,
+          "y": 645,
+          "scale": 1.1,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "pull",
+          "face": 1
+        },
+        {
+          "type": "rabbit",
+          "x": 1121,
+          "y": 638,
+          "scale": 0.89,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "idle",
+          "face": -1
+        },
+        {
+          "type": "parrot",
+          "x": 695,
+          "y": 310,
+          "scale": 0.85,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "idle",
+          "face": 1
+        },
+        {
+          "type": "deer",
+          "x": 844,
+          "y": 687,
+          "scale": 1,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "මුවපැටියා",
+          "action": "idle",
+          "face": -1
+        }
+      ],
+      "lead": 2.55,
+      "rescue": true
+    },
+    {
+      "duration": 15,
+      "background": "forest_sunset",
+      "visual": "මුව පැටියා ආරක්ෂිතව ගොඩට පැමිණෙයි. හැමෝම සතුටින් සිනාසෙති. සවස රන්වන් හිරු එළිය දිය ඇල්ල මත වැටෙයි.",
+      "dialogue": [
+        {
+          "speaker": "මුවපැටියා",
+          "voice": "dilu",
+          "text": "ඔයාලා හැමෝටම ගොඩක් ස්තුතියි!"
+        },
+        {
+          "speaker": "රාජා",
+          "voice": "ashoka",
+          "text": "අපි එකමුතු වුණොත් ඕනෑම අමාරු වැඩක් කරන්න පුළුවන්."
+        },
+        {
+          "speaker": "හැමෝම",
+          "voice": "dilu",
+          "text": "එකමුතුකම තමයි අපේ ශක්තිය!"
+        }
+      ],
+      "actors": [
+        {
+          "type": "bear",
+          "x": 285,
+          "y": 635,
+          "scale": 1.18,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "බූබූ",
+          "action": "clap",
+          "face": 1
+        },
+        {
+          "type": "rabbit",
+          "x": 450,
+          "y": 631,
+          "scale": 0.91,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "ටිකිරි",
+          "action": "clap",
+          "face": 1
+        },
+        {
+          "type": "lion",
+          "x": 661,
+          "y": 633,
+          "scale": 1.2,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "රාජා",
+          "action": "clap",
+          "face": 1
+        },
+        {
+          "type": "deer",
+          "x": 904,
+          "y": 636,
+          "scale": 1,
+          "dx": 0,
+          "dy": 0,
+          "speaker": "මුවපැටියා",
+          "action": "clap",
+          "face": -1
+        },
+        {
+          "type": "parrot",
+          "x": 1140,
+          "y": 307,
+          "scale": 0.96,
+          "dx": -300,
+          "dy": 0,
+          "speaker": "කිකී",
+          "action": "clap",
+          "face": -1
+        }
+      ],
+      "lead": 2.35
+    }
+  ]
+}
