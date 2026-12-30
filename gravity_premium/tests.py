@@ -2,7 +2,7 @@ from games import *
 import time
 for mode in range(len(modes)):
  t=time.time()
- if modes[mode] in ('supercar_gp','coastal_gt'):
+ if modes[mode] in ('supercar_gp','coastal_gt','bike_gp','lorry_rumble','bus_battle','van_sprint','animal_stampede','rocket_rally'):
   from cars import validate
   assert validate(modes[mode])
   print(mode,modes[mode],'renderer validation',time.time()-t,flush=True)
