@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: 'Paste JSON or scene text'
+        description: 'Paste script JSON or scene text'
         required: true
         type: string
       check_only:
@@ -19,8 +19,6 @@ jobs:
   render:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      FAL_KEY: ${{ secrets.FAL_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,15 +34,6 @@ jobs:
           BEFORE: ${{ github.event.before }}
           CHECK_ONLY: ${{ inputs.check_only }}
         run: python3 lotus/batch.py prepare plans
-      - name: Generate cinematic AI environment plates
-        if: steps.plan.outputs.count > 0 && !inputs.check_only && env.FAL_KEY != ''
-        run: |
-          set -euo pipefail
-          pip install fal-client
-          python3 lotus/ai_artwork.py plans
-      - name: Explain procedural fallback
-        if: steps.plan.outputs.count > 0 && !inputs.check_only && env.FAL_KEY == ''
-        run: echo "::warning::FAL_KEY is not configured. Rendering will use the original procedural backgrounds, not AI-generated cinematic plates."
       - name: Install renderer
         if: steps.plan.outputs.count > 0 && !inputs.check_only
         run: sudo apt-get update -qq && sudo apt-get install -y g++ libcairo2 ffmpeg
@@ -80,5 +69,4 @@ jobs:
           path: |
             plans/
             videos/
-            lotus/artwork/ai_*.png
           if-no-files-found: warn
