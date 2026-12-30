@@ -1,5 +1,8 @@
 name: Gravity Clash Timed TikTok Release
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gravity-release.yml']
   workflow_dispatch:
     inputs:
       publish:
@@ -49,13 +52,15 @@ jobs:
           if [ "$EVENT_NAME" = workflow_dispatch ]; then
             slot="$MANUAL_SLOT"
             [[ "$slot" =~ ^[123]$ ]]
-          else
+          elif [ "$EVENT_NAME" = schedule ]; then
             case "$CRON" in
               '30 6 * * *'|'50 6 * * *'|'20 7 * * *') slot=1 ;;
               '30 12 * * *'|'50 12 * * *'|'20 13 * * *') slot=2 ;;
               '30 16 * * *'|'50 16 * * *'|'20 17 * * *') slot=3 ;;
               *) exit 1 ;;
             esac
+          else
+            slot=1
           fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
@@ -64,10 +69,12 @@ jobs:
         id: check
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: ${{ github.event_name == 'workflow_dispatch' && inputs.publish != true && 'audit' || 'release-check' }}
+          PUBLISH_REQUESTED: ${{ github.event_name == 'schedule' || inputs.publish == true }}
           BATCH_DAY: ${{ steps.clock.outputs.day }}
           RELEASE_SLOT: ${{ steps.clock.outputs.slot }}
-        run: python3 -I gravity_delivery/buffer_publish.py
+        run: |
+          if [ "$PUBLISH_REQUESTED" = true ]; then export DELIVERY=release-check; else export DELIVERY=audit; fi
+          python3 -I gravity_delivery/buffer_publish.py
       - name: Find rendered batch
         if: steps.check.outputs.needed == 'true'
         id: batch
