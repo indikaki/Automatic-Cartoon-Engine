@@ -127,8 +127,18 @@ def audit(posts):
         if p["status"] == "error":
             print("WARNING Buffer failed post:", " ".join(delivery_tags), flush=True)
         due = parse_time(p.get("dueAt"))
-        if p["status"] == "sent" and due and due > dt.datetime.now(UTC):
-            early.extend(delivery_tags)
+        print("Batch record:", " ".join(delivery_tags), "status=" + p["status"],
+              "due=" + str(p.get("dueAt")), flush=True)
+        if p["status"] == "sent":
+            for tag in delivery_tags:
+                try:
+                    expected_day = dt.datetime.strptime("20" + tag[3:9], "%Y%m%d").date()
+                except ValueError:
+                    print("WARNING invalid batch date:", tag, flush=True)
+                    continue
+                expected_due = due_at(expected_day, int(tag[-1]))
+                if expected_due > dt.datetime.now(UTC) or (due and due > dt.datetime.now(UTC)):
+                    early.append(tag)
     if early:
         print("WARNING future-due posts marked sent:", ", ".join(early), flush=True)
     return early

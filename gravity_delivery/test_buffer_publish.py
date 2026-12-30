@@ -40,6 +40,9 @@ class TestDelivery(unittest.TestCase):
             b.main()
             upload.assert_not_called()
             schedule.assert_not_called()
+    def test_future_marker_sent_even_if_due_changed(self):
+        post=self.post(status="sent",due=dt.datetime.now(b.UTC)-dt.timedelta(days=1))
+        self.assertEqual(b.audit([post]), [b.marker(self.day,1)])
     def test_mutation_must_return_scheduled(self):
         with patch.object(b,"api",return_value={"createPost":{"post":self.post(status="sent")}}):
             with self.assertRaises(SystemExit):
