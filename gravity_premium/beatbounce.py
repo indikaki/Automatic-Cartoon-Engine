@@ -37,8 +37,8 @@ def _course(seed):
             y += rng.uniform(108, 132)
         angle = math.radians(rng.uniform(-17, 17))
         pads.append({
-            "x": x, "y": y, "w": rng.uniform(53, 77),
-            "h": rng.uniform(17, 25), "angle": angle,
+            "x": x, "y": y, "w": rng.uniform(63, 84),
+            "h": rng.uniform(24, 32), "angle": angle,
             "accent": rng.randrange(len(ACCENTS)),
             "note": rng.randrange(len(SCALE)),
             "phase": rng.random() * math.tau,
@@ -75,8 +75,8 @@ def _course(seed):
             px = max(35, min(WIDTH-35, pad["x"] + dx))
             py = pad["y"] + rng.uniform(-58, 62)
             decor.append({
-                "x": px, "y": py, "w": rng.uniform(42, 68),
-                "h": rng.uniform(15, 23), "angle": math.radians(rng.uniform(-24,24)),
+                "x": px, "y": py, "w": rng.uniform(52, 72),
+                "h": rng.uniform(21, 29), "angle": math.radians(rng.uniform(-24,24)),
                 "accent": rng.randrange(len(ACCENTS)), "note": rng.randrange(len(SCALE)),
                 "phase": rng.random()*math.tau, "decor": True,
             })
@@ -101,7 +101,7 @@ def validate_seed(seed):
 
 
 def _marble_sprite():
-    r = 27
+    r = 30
     yy, xx = np.mgrid[-r:r+1, -r:r+1].astype(np.float32)
     nx, ny = xx/r, yy/r
     rr = np.sqrt(nx*nx + ny*ny)
@@ -138,26 +138,30 @@ def _draw_pad(draw, pad, sx, sy, impact=0.0):
     c, s = math.cos(angle), math.sin(angle)
     corners = [(-w/2,-h/2),(w/2,-h/2),(w/2,h/2),(-w/2,h/2)]
     top = [(sx+dx*c-dy*s, sy+dx*s+dy*c) for dx,dy in corners]
-    side = [(x+2,y+7) for x,y in top]
-    draw.polygon(side,fill=(1,2,8,210))
+    side = [(x+4,y+12) for x,y in top]
     accent = ACCENTS[pad["accent"]]
-    face = (17,19,29,255)
-    if impact > 0.05:
-        k = min(1.0,impact)
-        face = tuple(int(face[j]*(1-k)+accent[j]*k*0.66) for j in range(3))+(255,)
-    draw.polygon(top,fill=face,outline=tuple(accent)+(205,))
-    draw.line((top[0],top[1]),fill=(174,184,205,175),width=2)
-    # Small contact studs and short underside legs, as in the reference app.
-    for dx in (-w*0.27,w*0.27):
+    # Solid dark slab with visible side wall and a recessed top face.
+    draw.polygon(side,fill=(1,2,7,255))
+    draw.polygon(top,fill=(7,9,16,255),outline=(74,82,101,235))
+    inset = [ (sx+(dx*.84)*c-(dy*.72)*s,
+               sy+(dx*.84)*s+(dy*.72)*c) for dx,dy in corners ]
+    draw.polygon(inset,fill=(15,18,28,255),outline=(31,38,53,255))
+    draw.line((top[0],top[1]),fill=(165,174,191,185),width=2)
+    draw.line((top[3],top[2]),fill=(2,3,8,255),width=2)
+    # Short coloured contact strip, tiny metal studs and two underside pegs.
+    a0=(sx-w*.18*c-h*.25*s,sy-w*.18*s+h*.25*c)
+    a1=(sx+w*.18*c-h*.25*s,sy+w*.18*s+h*.25*c)
+    draw.line((a0,a1),fill=tuple(accent)+(150,),width=2)
+    for dx in (-w*.31,w*.31):
         px,py=sx+dx*c,sy+dx*s
-        draw.line((px,py+5,px-2,py+15),fill=(3,4,10,255),width=3)
-        draw.ellipse((px-2,py+13,px+2,py+17),fill=(80,88,110,230))
-    draw.ellipse((sx-2.4,sy-2.4,sx+2.4,sy+2.4),
-                 fill=(255,240,208,245) if impact>0.2 else (118,130,151,230))
+        draw.ellipse((px-2.2,py-2.2,px+2.2,py+2.2),fill=(202,210,224,245))
+        draw.line((px,py+h*.42,px-2,py+h*.42+14),fill=(2,3,8,255),width=4)
+        draw.ellipse((px-3,py+h*.42+12,px+2,py+h*.42+17),fill=(54,61,77,255))
     if impact > 0.04:
-        rad=18+17*impact
-        draw.ellipse((sx-rad,sy-rad*0.55,sx+rad,sy+rad*0.55),
-                     outline=tuple(accent)+(int(190*impact),),width=2)
+        k=min(1.0,impact)
+        draw.ellipse((sx-24*k,sy-16*k,sx+24*k,sy+16*k),
+                     fill=tuple(accent)+(int(42*k),),
+                     outline=tuple(accent)+(int(205*k),),width=3)
 
 
 def _make_audio(seed, pads, cumulative, path):
@@ -268,12 +272,12 @@ def render(seed):
             if -90<px<WIDTH+90 and -90<py<HEIGHT+90:
                 visible.append((pad,px,py))
                 col=ACCENTS[pad["accent"]]
-                gd.ellipse((px-75,py-86,px+75,py+86),fill=tuple(col)+(18,))
-        frame=Image.alpha_composite(frame,glow.filter(ImageFilter.GaussianBlur(34)))
+                gd.ellipse((px-75,py-86,px+75,py+86),fill=tuple(col)+(30,))
+        frame=Image.alpha_composite(frame,glow.filter(ImageFilter.GaussianBlur(48)))
         d=ImageDraw.Draw(frame,"RGBA")
 
         # Sparse floating dust, no UI, captions, title, logo or watermark.
-        for j in range(25):
+        for j in range(16):
             px=(j*113+frame_no*(0.20+(j%3)*0.07))%WIDTH
             py=(j*173+frame_no*(0.10+(j%4)*0.04))%HEIGHT
             d.ellipse((px,py,px+1.8,py+1.8),fill=(157,181,220,72))
