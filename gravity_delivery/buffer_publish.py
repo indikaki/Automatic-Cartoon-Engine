@@ -193,6 +193,78 @@ def schedule(cid, text, asset, due):
     print("Scheduled @gravityclash", post["dueAt"], flush=True)
 
 
+def scheduled_due(day, slot):
+    """Today's scheduled TikTok slot; due_at() is relative to the generation day."""
+    return due_at(day - dt.timedelta(days=1), slot)
+
+
+def enqueue_existing(posts, day, slot, digest=None):
+    """Idempotency guard for a Buffer post scheduled for today's slot."""
+    tag = release_marker(day, slot)
+    legacy = marker(day, slot)
+    matching = [p for p in posts if tag in tags(p.get("text")) or
+                legacy in tags(p.get("text")) or
+                (digest and digest in tags(p.get("text")))]
+    if not matching:
+        return False
+    if len(matching) != 1:
+        raise SystemExit("Duplicate scheduled clip/slot detected. No new post: " + tag)
+    post = matching[0]
+    post_tags = tags(post.get("text"))
+    if tag not in post_tags and legacy not in post_tags:
+        raise SystemExit("This video hash is already used by another post. No duplicate: " + tag)
+    status = post.get("status")
+    if status not in ("scheduled", "sent", "sending"):
+        raise SystemExit("Existing Buffer post requires review: " + tag + " status=" + str(status))
+    expected = scheduled_due(day, slot)
+    due = parse_time(post.get("dueAt"))
+    if tag in post_tags and due != expected:
+        raise SystemExit("Existing scheduled post has a different time: " + tag)
+    if status == "scheduled" and due != expected:
+        raise SystemExit("Legacy scheduled post has a different time: " + tag)
+    if status == "sent" and due and due > dt.datetime.now(UTC):
+        raise SystemExit("Buffer marked a future post sent; no duplicate created: " + tag)
+    print("Already queued/used:", tag if tag in post_tags else legacy, status, flush=True)
+    return True
+
+
+def enqueue(org, cid, posts):
+    """Upload today's three random clips to Buffer and queue the existing 12/18/22 slots."""
+    day = batch_day()
+    files = sorted(Path("videos").glob("*.mp4"))
+    if len(files) != 3 or any(f.is_symlink() for f in files):
+        raise SystemExit("Expected exactly three verified MP4s from the daily random batch")
+    for slot, file in enumerate(files, 1):
+        caption_file = file.with_suffix(".txt")
+        if not caption_file.is_file():
+            raise SystemExit("Missing caption for " + file.name)
+        caption = caption_file.read_text().strip()
+        if not caption:
+            raise SystemExit("Empty caption for " + file.name)
+        digest = "#GClip" + hashlib.sha256(file.read_bytes()).hexdigest()[:16]
+        if enqueue_existing(posts, day, slot, digest):
+            continue
+        due = scheduled_due(day, slot)
+        if due <= dt.datetime.now(UTC):
+            print("Missed slot; will not create a late post:", slot, due.isoformat(), flush=True)
+            continue
+        # Re-read immediately before mutation to protect against another workflow/manual post.
+        posts = recent(org, cid)
+        if enqueue_existing(posts, day, slot, digest):
+            continue
+        asset = upload(org, file)
+        if due <= dt.datetime.now(UTC):
+            raise SystemExit("Slot passed while uploading. Asset kept; no late post created.")
+        text = f"{caption} {marker(day, slot)} {release_marker(day, slot)} {digest}"
+        schedule(cid, text, asset, due.isoformat())
+        # The mutation is deliberately never retried blindly. A later backup run
+        # checks Buffer by marker/hash before attempting any missing slot.
+        posts = recent(org, cid)
+        if not enqueue_existing(posts, day, slot, digest):
+            raise SystemExit("Scheduled post is not visible in Buffer yet; later retry will re-check.")
+    print("Daily enqueue pass complete; existing scheduled slots preserved.", flush=True)
+
+
 def release_marker(day, slot):
     # New actual-release namespace; legacy slots were all sent prematurely.
     return f"#GCV2{day:%y%m%d}R{slot}"
@@ -278,12 +350,14 @@ def release(mode, org, cid, posts):
 
 def main():
     mode = os.getenv("DELIVERY", "audit")
-    if mode not in ("audit", "release-check", "release"):
+    if mode not in ("audit", "enqueue", "release-check", "release"):
         raise SystemExit("Unsupported delivery mode; no posts created.")
     org, cid = channel()
     posts = recent(org, cid)
     audit(posts)
-    if mode != "audit":
+    if mode == "enqueue":
+        enqueue(org,cid,posts)
+    elif mode != "audit":
         release(mode,org,cid,posts)
 
 
