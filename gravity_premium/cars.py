@@ -1,0 +1,348 @@
+"""Procedural, non-AI racing videos for Gravity Clash.
+
+Both cars and environments are drawn/rendered from deterministic geometry so
+new seeds produce fresh races without relying on stock footage or AI images.
+"""
+from pathlib import Path
+import math, os, random, subprocess, sys, wave
+from functools import lru_cache
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import numpy as np
+
+W, H, FPS = 1080, 1920, 60
+DURATION, INTRO, COUNTDOWN, RACE = 36.0, 2.0, 3.0, 25.0
+CAR_MODES = ("supercar_gp", "coastal_gt")
+CAR_COLORS = [
+    (238, 47, 65), (38, 143, 255), (255, 190, 36),
+    (39, 218, 155), (166, 90, 244), (242, 242, 248)
+]
+COUNTRIES = ["ITALY", "JAPAN", "GERMANY", "BRAZIL", "FRANCE", "SRI LANKA"]
+
+def validate(mode):
+    if mode not in CAR_MODES:
+        raise ValueError("Unknown Gravity Clash car mode: " + str(mode))
+    assert len(set(CAR_MODES)) == 2
+    return True
+
+def font(size, bold=True):
+    candidates = [
+        "gravity_premium/BarlowCondensed_700Bold_Italic.ttf",
+        "/usr/share/fonts/truetype/artifacts/barlow-condensed/BarlowCondensed_700Bold_Italic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+def label(draw, xy, text, size, fill="white", anchor="mm", stroke=2):
+    draw.text(xy, text, font=font(size), fill=fill, anchor=anchor,
+              stroke_width=stroke, stroke_fill="#08111d")
+
+@lru_cache(maxsize=6)
+def car_sprite(index):
+    color = CAR_COLORS[index]
+    im = Image.new("RGBA", (240, 390), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # Ground shadow and wide racing tyres.
+    d.ellipse((24, 34, 218, 372), fill=(0, 0, 0, 135))
+    for x in (27, 177):
+        for y in (86, 260):
+            d.rounded_rectangle((x, y, x+38, y+91), 12, (8, 12, 18, 255))
+            d.line((x+7, y+12, x+7, y+78), fill=(86, 96, 109, 255), width=4)
+            d.line((x+29, y+12, x+29, y+78), fill=(86, 96, 109, 255), width=4)
+    # Sculpted body with a vertical paint gradient.
+    mask = Image.new("L", im.size, 0)
+    md = ImageDraw.Draw(mask)
+    body = [(105, 20), (148, 37), (174, 91), (188, 164), (179, 285),
+            (158, 347), (82, 347), (61, 285), (52, 164), (66, 91), (91, 37)]
+    md.polygon(body, fill=255)
+    yy = np.arange(390, dtype=np.float32)[:, None]
+    xx = np.arange(240, dtype=np.float32)[None, :]
+    light = np.clip(0.69 + 0.28*(1-yy/390) + 0.17*np.exp(-((xx-82)/34)**2), 0.35, 1.2)
+    arr = np.zeros((390,240,4), dtype=np.uint8)
+    for c in range(3):
+        arr[:,:,c] = np.clip(color[c]*light + (18 if c < 2 else 24), 0, 255)
+    arr[:,:,3] = np.asarray(mask)
+    body_layer = Image.fromarray(arr, "RGBA")
+    im.alpha_composite(body_layer)
+    d = ImageDraw.Draw(im)
+    # Aerodynamic nose, cockpit glass, roof and rear deck.
+    d.polygon([(92,47),(148,47),(166,112),(74,112)], fill=(24,39,54,255), outline=(195,222,239,255))
+    d.polygon([(79,126),(161,126),(168,207),(72,207)], fill=(13,28,43,255), outline=(130,178,208,255))
+    d.line((120,128,120,203), fill=(100,139,165,255), width=4)
+    d.polygon([(74,222),(166,222),(158,284),(82,284)], fill=tuple(min(255,c+35) for c in color)+(255,))
+    d.line((83,239,157,239), fill=(238,244,250,210), width=4)
+    # Rear wing, tail lamps, diffuser, exhausts and highlights.
+    d.rounded_rectangle((43,326,197,345), 7, (25,31,39,255))
+    d.rectangle((36,338,204,350), fill=(170,185,198,255))
+    d.rounded_rectangle((66,294,174,315), 6, (22,27,34,255))
+    d.rounded_rectangle((66,300,105,311), 4, (255,40,48,255))
+    d.rounded_rectangle((135,300,174,311), 4, (255,40,48,255))
+    d.ellipse((91,350,108,367), fill=(95,104,113,255))
+    d.ellipse((132,350,149,367), fill=(95,104,113,255))
+    d.line((78,84,91,49), fill=(255,255,255,170), width=5)
+    d.line((162,84,149,49), fill=(255,255,255,110), width=3)
+    d.line((77,265,92,283), fill=(255,255,255,110), width=3)
+    return im
+
+def background(mode, seed):
+    rng = random.Random(seed)
+    y = np.linspace(0,1,H,dtype=np.float32)[:,None]
+    x = np.linspace(0,1,W,dtype=np.float32)[None,:]
+    a = np.zeros((H,W,3),dtype=np.uint8)
+    if mode == "coastal_gt":
+        top = np.array([16,82,132]); bottom = np.array([105,174,189])
+    else:
+        top = np.array([14,35,62]); bottom = np.array([174,126,84])
+    for c in range(3):
+        a[:,:,c] = (top[c]*(1-y)+bottom[c]*y).astype(np.uint8)
+    im = Image.fromarray(a, "RGB")
+    d = ImageDraw.Draw(im)
+    horizon = 410
+    if mode == "coastal_gt":
+        d.rectangle((0,horizon,1080,850), fill=(26,139,184))
+        for j in range(18):
+            yy = horizon+20+j*22
+            d.line((0,yy,1080,yy), fill=(95,205,220), width=2)
+        d.polygon([(0,360),(180,320),(300,370),(420,395),(0,660)], fill=(48,104,75))
+        d.polygon([(0,470),(150,405),(280,450),(410,500),(0,770)], fill=(31,79,62))
+        d.polygon([(790,380),(1080,325),(1080,760),(850,650)], fill=(49,111,76))
+        d.polygon([(900,385),(1080,350),(1080,555)], fill=(82,140,84))
+        for side in (-1,1):
+            for j in range(8):
+                px = 35+j*65 if side < 0 else 770+j*48
+                py = 355+rng.randrange(-20,90)
+                d.line((px,py,px,py-85), fill=(49,66,43), width=8)
+                d.ellipse((px-35,py-105,px+35,py-55), fill=(27,107,70))
+    else:
+        d.rectangle((0,horizon,1080,800), fill=(53,76,92))
+        for side in (-1,1):
+            for j in range(13):
+                px = 5+j*62 if side < 0 else 770+j*28
+                bh = rng.randrange(90,270)
+                d.rectangle((px,horizon-bh,px+48,horizon), fill=rng.choice([(29,48,66),(36,55,71),(43,61,77)]))
+                for wy in range(horizon-bh+18,horizon-8,25):
+                    for wx in range(px+8,px+42,16):
+                        d.rectangle((wx,wy,wx+5,wy+8), fill=(227,178,95))
+        d.rectangle((760,340,1080,470), fill=(40,49,61))
+        d.rectangle((770,360,1080,380), fill=(209,44,50))
+        label(d,(920,404),"GRAND PRIX",26,"white")
+    # Distant grandstands / coastal resort silhouettes.
+    if mode == "coastal_gt":
+        d.rectangle((710,330,900,410), fill=(232,220,188))
+        d.rectangle((735,300,875,350), fill=(190,78,49))
+        label(d,(805,375),"COASTAL GT",20,"#ffffff")
+    else:
+        d.polygon([(0,410),(1080,410),(1080,460),(0,460)], fill=(31,43,55))
+        for x0 in range(0,1080,30):
+            d.line((x0,415,x0+18,455), fill=(115,132,142), width=2)
+    return im
+
+def road_geometry(y, progress, mode):
+    depth = max(0.0, min(1.0, (y-390)/1530))
+    bend = math.sin(progress*6.0 + depth*1.8) * (35 + 95*depth)
+    if mode == "coastal_gt":
+        bend += math.sin(progress*3.2 + depth*2.4)*60*depth
+    center = 540 + bend
+    half = 145 + 355*depth
+    return center, half
+
+def draw_road(im, progress, mode):
+    d = ImageDraw.Draw(im)
+    ys = list(range(390,1921,36))
+    left=[]; right=[]
+    for y in ys:
+        c,h=road_geometry(y,progress,mode)
+        left.append((int(c-h),y)); right.append((int(c+h),y))
+    d.polygon(left+right[::-1], fill=(39,44,51))
+    # Asphalt texture and edge rumble strips.
+    for j in range(75):
+        y=420+j*20
+        if y>=1910: break
+        c,h=road_geometry(y,progress,mode)
+        rngx=(j*97+int(progress*1000))%max(1,int(h*1.6))
+        xx=int(c-h+rngx)
+        d.line((xx,y,xx+9,y+4), fill=(72,78,84), width=2)
+    for side in (-1,1):
+        pts=[]
+        for y in ys:
+            c,h=road_geometry(y,progress,mode)
+            pts.append((int(c+side*h),y))
+        d.line(pts, fill=(238,239,229), width=8)
+        d.line([(x-side*12,y) for x,y in pts], fill=(207,42,47), width=8)
+        # Guard rail posts and reflective panels.
+        for j,y in enumerate(range(490,1900,92)):
+            c,h=road_geometry(y,progress,mode); x=int(c+side*(h+18))
+            d.line((x,y-18,x,y+24), fill=(170,181,185), width=5)
+            d.ellipse((x-5,y-20,x+5,y-10), fill=(255,222,126))
+    # Lane markers move toward the camera to create speed.
+    offset=(progress*2350)%250
+    for lane in (-1,0,1):
+        for j in range(12):
+            y=430+j*150+offset
+            if y>1910: y-=1500
+            if y<400 or y>1910: continue
+            c,h=road_geometry(y,progress,mode)
+            x=c+lane*h*.31
+            d.line((x,y,x,y+max(10,int(18+(y-400)*.045))), fill=(204,207,202), width=max(2,int(3+(y-400)*.006)))
+    # Finish gantry, visible during the final approach.
+    if progress > .82:
+        y=720
+        c,h=road_geometry(y,progress,mode)
+        if progress > .94:
+            d.rectangle((c-h,y-12,c+h,y+12), fill=(235,237,235))
+            for i in range(28):
+                x=c-h+i*(2*h/28)
+                d.rectangle((x,y-12,x+2*h/28,y+12), fill=(8,14,22) if i%2==0 else (245,245,240))
+            label(d,(c,y-45),"FINISH",38,"#fff0a3")
+
+def overlay_hud(im, mode, elapsed, progress, standings, seed):
+    d=ImageDraw.Draw(im,"RGBA")
+    accent=(255,204,75,255) if mode=="supercar_gp" else (99,235,255,255)
+    d.rounded_rectangle((48,56,1032,240),34,fill=(5,13,27,224),outline=accent,width=3)
+    title="SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT"
+    label(d,(540,113),"GRAVITY CLASH  /  "+title,53,accent)
+    label(d,(540,190),"RACE 01     •     6 DRIVERS     •     "+("CITY CIRCUIT" if mode=="supercar_gp" else "OCEAN DRIVE"),27,"#e6f3ff")
+    # Position, lap and speed HUD.
+    d.rounded_rectangle((65,267,1015,340),22,fill=(5,13,27,205),outline=(100,139,165,180),width=2)
+    label(d,(185,304),"LAP  1 / 1",32,"white")
+    label(d,(540,304),f"{max(0,int(210+65*math.sin(elapsed*2.4)))} KM/H",34,accent)
+    label(d,(880,304),f"{max(0,elapsed):05.1f} s",32,"white")
+    # Bottom standings panel.
+    d.rounded_rectangle((70,1518,1010,1845),28,fill=(4,12,26,222),outline=accent,width=2)
+    label(d,(540,1558),"LIVE RACE CLASSIFICATION",34,accent)
+    for rank,(i,p) in enumerate(standings[:6],1):
+        y=1610+(rank-1)*36
+        color=CAR_COLORS[i]
+        d.ellipse((116,y-11,138,y+11),fill=color+(255,))
+        label(d,(180,y),f"{rank:02d}",25,"#ffffff")
+        label(d,(300,y),COUNTRIES[i],25,"#f4f7fa","lm")
+        barw=int(400*max(0,min(1,p)))
+        d.rounded_rectangle((475,y-8,875,y+8),7,fill=(37,52,69,255))
+        if barw: d.rounded_rectangle((475,y-8,475+barw,y+8),7,fill=color+(255,))
+    label(d,(540,1880),"NEW RACE  •  NEW WINNER  •  EVERY RUN",22,"#c8d6e5")
+
+def audio_track(path, seed):
+    rng=np.random.default_rng(seed)
+    sr=48000
+    n=int(sr*DURATION)
+    t=np.arange(n,dtype=np.float32)/sr
+    rpm=72+20*np.sin(2*np.pi*(.12*t+.018*np.sin(.31*t)))+13*np.sin(2*np.pi*.47*t)
+    phase=2*np.pi*np.cumsum(42+rpm*2.1)/sr
+    engine=(.10*np.sin(phase)+.055*np.sin(phase*2.01)+.025*np.sin(phase*3.02))
+    grit=rng.normal(0,.012,n).astype(np.float32)
+    audio=engine+grit
+    # Countdown beeps and a finish-line stinger.
+    for sec,freq in ((2.0,660),(3.0,660),(4.0,880),(5.0,1100),(32.0,1320),(32.22,1660),(32.44,1980)):
+        start=int(sec*sr); length=int(.22*sr)
+        if start+length<n:
+            z=np.arange(length,dtype=np.float32)/sr
+            audio[start:start+length]+=.23*np.sin(2*np.pi*freq*z)*np.exp(-z*10)
+    audio=np.tanh(audio*2.1)*.72
+    stereo=np.empty((n,2),dtype=np.int16)
+    stereo[:,0]=(audio*30000).astype(np.int16)
+    stereo[:,1]=(np.roll(audio,230)*30000).astype(np.int16)
+    with wave.open(str(path),"wb") as f:
+        f.setnchannels(2);f.setsampwidth(2);f.setframerate(sr);f.writeframes(stereo.tobytes())
+
+def render(mode, seed):
+    validate(mode)
+    rng=random.Random(seed)
+    out=Path(f"{mode}-{seed}.mp4")
+    wav=Path(f"{mode}-{seed}.wav")
+    caption=Path(f"{mode}-{seed}.txt")
+    bg=background(mode,seed)
+    sprites=[car_sprite(i) for i in range(6)]
+    speed=[rng.uniform(.965,1.045) for _ in range(6)]
+    lane0=[-0.77,-0.46,-0.15,.15,.46,.77]
+    lane_phase=[rng.random()*math.tau for _ in range(6)]
+    audio_track(wav,seed)
+    command=["ffmpeg","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24",
+             "-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(wav),
+             "-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p",
+             "-c:a","aac","-b:a","160k","-movflags","+faststart",str(out)]
+    proc=subprocess.Popen(command,stdin=subprocess.PIPE)
+    try:
+        for frame_no in range(round(DURATION*FPS)):
+            t=frame_no/FPS
+            race_t=max(0,min(RACE,t-INTRO-COUNTDOWN))
+            camera=race_t/RACE
+            progress=[min(1.04,camera*s) for s in speed]
+            lead=max(progress)
+            im=bg.copy()
+            draw_road(im,camera,mode)
+            # Draw traffic furthest away first; the nearest cars stay prominent.
+            cars=[]
+            for i,p in enumerate(progress):
+                y=int(1130-(p-camera)*1800)
+                y=max(510,min(1510,y))
+                c,h=road_geometry(y,camera,mode)
+                lane=lane0[i]+.09*math.sin(t*.72+lane_phase[i])
+                x=int(c+lane*h*.56)
+                scale=max(.63,min(1.12,.64+(y-500)/1550*.50))
+                cars.append((y,i,x,scale))
+            for y,i,x,scale in sorted(cars,reverse=True):
+                sprite=sprites[i]
+                size=(int(sprite.width*scale),int(sprite.height*scale))
+                car=sprite.resize(size,Image.Resampling.LANCZOS)
+                angle=math.sin(camera*6+(y-500)/800)*2.4
+                car=car.rotate(angle,resample=Image.Resampling.BICUBIC,expand=True)
+                im.paste(car,(x-car.width//2,y-car.height//2),car)
+                # Bright reflections and speed streaks.
+                if t>5 and i==max(range(6),key=lambda j:progress[j]):
+                    dd=ImageDraw.Draw(im)
+                    dd.line((x-95,y+100,x-115,y+210),fill=(255,255,255,85),width=4)
+                    dd.line((x+95,y+100,x+115,y+210),fill=(255,255,255,65),width=4)
+            standings=sorted(enumerate(progress),key=lambda z:z[1],reverse=True)
+            overlay_hud(im,mode,race_t,camera,standings,seed)
+            d=ImageDraw.Draw(im,"RGBA")
+            if t<INTRO:
+                d.rectangle((0,0,W,H),fill=(3,10,22,85))
+                label(d,(540,660),"GRAVITY CLASH",90,"#ffffff")
+                label(d,(540,790),"SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT",100,
+                      "#ffce55" if mode=="supercar_gp" else "#65efff")
+                label(d,(540,920),"PROCEDURAL RACING  •  SIX UNIQUE CARS",38,"#e8f5ff")
+                label(d,(540,1250),"ENGINE START",48,"#ffffff")
+            elif t<INTRO+COUNTDOWN:
+                count=3-int(t-INTRO)
+                d.rounded_rectangle((380,610,700,1050),70,fill=(4,12,26,218),outline=(255,211,85,255),width=7)
+                label(d,(540,800),str(max(1,count)),220,"#ffdb65")
+                label(d,(540,950),"GET READY",48,"white")
+            elif t>=INTRO+COUNTDOWN+RACE:
+                d.rectangle((0,360,W,1460),fill=(4,12,24,175))
+                winner=standings[0][0]
+                label(d,(540,565),"CHECKERED FLAG",72,"#ffffff")
+                label(d,(540,700),"RACE WINNER",54,"#75f5dc")
+                label(d,(540,850),COUNTRIES[winner],120,"#ffdc67")
+                label(d,(540,980),"CAR  "+str(winner+1)+"   •   "+("SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT"),38,"#ffffff")
+                # Confetti from a deterministic seed.
+                conf=random.Random(seed+frame_no//8)
+                for j in range(75):
+                    xx=conf.randrange(90,990); yy=conf.randrange(1050,1430)
+                    col=CAR_COLORS[j%6]
+                    d.rectangle((xx,yy,xx+7,yy+15),fill=col+(220,))
+            proc.stdin.write(im.tobytes())
+        proc.stdin.close()
+        if proc.wait()!=0:
+            raise RuntimeError("FFmpeg failed while rendering "+mode)
+    except Exception:
+        try: proc.stdin.close()
+        except Exception: pass
+        proc.kill()
+        raise
+    caption.write_text(
+        ("🏁 Gravity Clash Supercar Grand Prix — six supercars, a city circuit, overtakes and a checkered finish. "
+         if mode=="supercar_gp" else
+         "🌊 Gravity Clash Coastal GT — six GT racers on a winding ocean-side circuit with coastal scenery and a checkered finish. ")
+        + "#GravityClash #CarRacing #RacingGame #Gaming #TikTok\n",
+        encoding="utf-8")
+    wav.unlink(missing_ok=True)
+    print("Rendered",out,"at 1080x1920 / 60 FPS",flush=True)
+
+if __name__=="__main__":
+    if len(sys.argv)>1 and sys.argv[1]=="--test":
+        for mode in CAR_MODES: validate(mode)
+        print("Both Gravity Clash car modes validated.")
+    else:
+        render(sys.argv[1],int(sys.argv[2]))
