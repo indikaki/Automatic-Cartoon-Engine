@@ -63,6 +63,17 @@ class TestTimedRelease(unittest.TestCase):
         self.assertFalse(b.release_existing([old],self.day,1))
         with self.assertRaises(SystemExit):
             b.release_existing([old],self.day,1,"#GClip0123456789abcdef")
+
+    def test_same_day_legacy_slot_prevents_duplicate(self):
+        old={"text":b.marker(self.day,1),"status":"sent"}
+        self.assertTrue(b.release_existing([old],self.day,1))
+        with self.assertRaises(SystemExit):
+            b.release_existing([dict(old),dict(old)],self.day,1)
+
+    def test_same_day_legacy_error_requires_review(self):
+        old={"text":b.marker(self.day,1),"status":"error"}
+        with self.assertRaises(SystemExit):
+            b.release_existing([old],self.day,1)
     def test_release_is_idempotent(self):
         post={"text":b.release_marker(self.day,1),"status":"sent"}
         self.assertTrue(b.release_existing([post],self.day,1))
