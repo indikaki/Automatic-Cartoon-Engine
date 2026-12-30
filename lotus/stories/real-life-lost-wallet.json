@@ -25,7 +25,7 @@
     {
       "background": "city",
       "story_beat": "hook",
-      "duration": 3.2,
+      "duration": 2.8,
       "lead": 0.25,
       "directed": true,
       "shot": "wide",
@@ -164,7 +164,7 @@
     {
       "background": "city",
       "story_beat": "attempt",
-      "duration": 3.5,
+      "duration": 6.3,
       "lead": 0.2,
       "directed": true,
       "shot": "pair",
@@ -206,7 +206,7 @@
     {
       "background": "village",
       "story_beat": "journey",
-      "duration": 3.5,
+      "duration": 5.2,
       "lead": 0.2,
       "directed": true,
       "shot": "wide",
@@ -280,7 +280,7 @@
     {
       "background": "park",
       "story_beat": "payoff",
-      "duration": 3.5,
+      "duration": 6.8,
       "lead": 0.2,
       "directed": true,
       "shot": "wide",
