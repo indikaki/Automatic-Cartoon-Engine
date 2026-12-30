@@ -1,5 +1,8 @@
 name: Gravity Clash Generate and Queue Three TikTok Videos
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gravity-enqueue.yml']
   schedule:
     # Sri Lanka 09:30, 09:50 and 10:20. Generate first, then queue today's
     # existing 12:00, 18:00 and 22:00 Colombo publishing slots in Buffer.
@@ -38,7 +41,7 @@ jobs:
           echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
           echo "batch=$(date -d yesterday +%F)" >> "$GITHUB_OUTPUT"
       - name: Find completed random video batch
-        if: github.event_name == 'schedule' || inputs.enqueue == true
+        if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.enqueue == true
         id: batch
         env:
           GH_TOKEN: ${{ github.token }}
