@@ -2,6 +2,11 @@ from games import *
 import time
 for mode in range(len(modes)):
  t=time.time()
+ if modes[mode]=='beatbounce':
+  from beatbounce import validate_seed
+  for seed in range(10): assert validate_seed(seed)
+  print(mode,'beatbounce physics validation',time.time()-t,flush=True)
+  continue
  for seed in range(10):
   d,e,h,w,a=match(mode,seed)
   assert w in d[-1]

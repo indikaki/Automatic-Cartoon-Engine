@@ -5,6 +5,10 @@ from functools import lru_cache
 from PIL import Image,ImageChops,ImageDraw,ImageFont,ImageFilter
 import numpy as np
 seed=int(os.environ['GAME_SEED'])
+if len(sys.argv)>1 and sys.argv[1]=='beatbounce':
+ from beatbounce import render
+ render(seed)
+ raise SystemExit(0)
 names='RED BLUE GOLD GREEN PURPLE PINK'.split()
 colors='#ff334d #339aff #ffd22c #42ff91 #ae73ff #ff55ac'.split()
 from games import match,modes,rules,titles,gate,lava

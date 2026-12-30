@@ -3,9 +3,9 @@ import random
 from cmath import rect,phase
 from math import pi,cos,sin,tau
 
-modes=['country','knockout','escape','battle','maze','tower','gravity','lava','brick','domino','fallingblocks']
-titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING','BRICK BREAKER','DOMINO CRUSH','BRICK BATTLE']
-rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA','SMASH THE MOST BRICKS','CLEAR THE MOST BLOCKS','CLEAR ROWS TO WIN']
+modes=['country','knockout','escape','battle','maze','tower','gravity','lava','brick','domino','fallingblocks','beatbounce']
+titles=['COUNTRY GP','LAST BALL STANDING','RING ESCAPE','RED VS BLUE','MAZE DASH','TOWER BREAK','BLACK HOLE','LAVA RISING','BRICK BREAKER','DOMINO CRUSH','BRICK BATTLE','BEAT BOUNCE']
+rules=['FIRST ACROSS THE LINE WINS','AVOID THE RED ARC','FIRST THROUGH THE GAP WINS','SCORE IN THE OTHER TEAM’S GOAL','FIRST TO THE STAR WINS','BREAK THE MOST BLOCKS','LAST ONE OUTSIDE WINS','STAY ABOVE THE LAVA','SMASH THE MOST BRICKS','CLEAR THE MOST BLOCKS','CLEAR ROWS TO WIN','BOUNCE TO THE BEAT']
 
 def batch(seed):
     return random.Random(seed).sample(modes,3)
