@@ -67,10 +67,17 @@ class TestDailyEnqueue(unittest.TestCase):
         with self.assertRaises(SystemExit):
             b.enqueue_existing([post,dict(post)],self.day,1,digest)
 
-    def test_legacy_sent_slot_is_never_reuploaded(self):
+    def test_legacy_future_marker_does_not_block_new_random_clip(self):
         post={"text":b.marker(self.day,1),"status":"sent",
               "dueAt":(dt.datetime.now(b.UTC)-dt.timedelta(days=1)).isoformat()}
-        self.assertTrue(b.enqueue_existing([post],self.day,1))
+        self.assertFalse(b.enqueue_existing([post],self.day,1,"#GClipabcdef01234567"))
+
+    def test_same_video_hash_is_never_reuploaded(self):
+        digest="#GClipabcdef01234567"
+        post={"text":f"{b.marker(self.day,1)} {digest}","status":"sent",
+              "dueAt":(dt.datetime.now(b.UTC)-dt.timedelta(days=1)).isoformat()}
+        with self.assertRaises(SystemExit):
+            b.enqueue_existing([post],self.day,1,digest)
 
     def test_unmarked_post_already_occupying_slot_is_not_duplicated(self):
         post={"text":"Existing scheduled TikTok post","status":"scheduled",
