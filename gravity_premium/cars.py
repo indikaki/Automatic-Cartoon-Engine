@@ -86,6 +86,163 @@ def car_sprite(index):
     d.line((77,265,92,283), fill=(255,255,255,110), width=3)
     return im
 
+
+RACE_MODES = ("supercar_gp", "coastal_gt", "bike_gp", "lorry_rumble",
+              "bus_battle", "van_sprint", "animal_stampede", "rocket_rally")
+MODE_TITLES = {
+    "supercar_gp":"SUPERCAR GRAND PRIX", "coastal_gt":"COASTAL GT",
+    "bike_gp":"SUPERBIKE GRAND PRIX", "lorry_rumble":"GIANT LORRY RUMBLE",
+    "bus_battle":"DOUBLE DECKER BUS RACE", "van_sprint":"VAN CITY SPRINT",
+    "animal_stampede":"WILD ANIMAL DASH", "rocket_rally":"ROCKET RALLY"
+}
+MODE_SUBTITLES = {
+    "supercar_gp":"CITY CIRCUIT", "coastal_gt":"OCEAN DRIVE",
+    "bike_gp":"MOUNTAIN SPEEDWAY", "lorry_rumble":"HEAVY HAUL HIGHWAY",
+    "bus_battle":"DOWNTOWN EXPRESSWAY", "van_sprint":"URBAN DELIVERY CIRCUIT",
+    "animal_stampede":"SAVANNAH DIRT TRACK", "rocket_rally":"ORBITAL NEON CIRCUIT"
+}
+MODE_RACER_LABELS = {
+    "bike_gp":"RIDER", "lorry_rumble":"HAULER", "bus_battle":"EXPRESS",
+    "van_sprint":"VAN", "rocket_rally":"ROCKET"
+}
+ANIMAL_SPECIES = ("CHEETAH", "HORSE", "TIGER", "ELEPHANT", "PANDA", "DEER")
+
+def participant_names(mode, seed):
+    if mode in ("supercar_gp", "coastal_gt"):
+        return COUNTRIES[:]
+    if mode == "animal_stampede":
+        return list(ANIMAL_SPECIES)
+    prefix = MODE_RACER_LABELS.get(mode, "RACER")
+    return [f"{prefix} {i+1:02d}" for i in range(6)]
+
+def validate_race_mode(mode):
+    if mode not in RACE_MODES:
+        raise ValueError("Unknown Gravity Clash race mode: " + str(mode))
+    return True
+
+def vehicle_sprite(mode, index):
+    if mode in ("supercar_gp", "coastal_gt"):
+        return car_sprite(index)
+    color = CAR_COLORS[index]
+    im = Image.new("RGBA", (240, 390), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((22, 30, 218, 375), fill=(0, 0, 0, 125))
+    if mode == "bike_gp":
+        # Two racing tyres, slim fairing, handlebars and visible rider helmet.
+        d.rounded_rectangle((91, 28, 149, 125), 27, (7, 12, 19, 255))
+        d.rounded_rectangle((91, 258, 149, 366), 25, (7, 12, 19, 255))
+        d.line((120, 75, 120, 318), fill=(135, 148, 161, 255), width=13)
+        d.line((64, 116, 176, 116), fill=(12, 18, 27, 255), width=13)
+        d.polygon([(120, 72),(157,128),(151,247),(120,298),(89,247),(83,128)],
+                  fill=color+(255,), outline=(235,244,250,255))
+        d.ellipse((89, 132, 151, 195), fill=(18,31,47,255), outline=(180,215,233,255), width=4)
+        d.ellipse((99, 142, 141, 184), fill=(240,244,248,255))
+        d.polygon([(91,204),(149,204),(164,268),(76,268)], fill=(22,30,43,255))
+        d.ellipse((98, 42, 142, 87), fill=(245,248,252,255), outline=color+(255,), width=7)
+        d.line((105, 65, 135, 65), fill=(18,31,47,255), width=7)
+        d.line((96, 286, 144, 286), fill=(255,255,255,210), width=5)
+    elif mode == "lorry_rumble":
+        # Long articulated trailer, visible cargo panels, tractor cab and six wheels.
+        for x in (22, 180):
+            for y in (82, 174, 282):
+                d.rounded_rectangle((x,y,x+38,y+75),12,(8,12,18,255))
+                d.line((x+8,y+10,x+8,y+64),fill=(104,116,127,255),width=4)
+        d.rounded_rectangle((48, 22, 192, 270), 18, (190,199,205,255), outline=(238,244,248,255), width=5)
+        d.rectangle((60, 42, 180, 246), fill=color+(255,))
+        for y in (72, 126, 180, 234):
+            d.line((67,y,173,y), fill=(255,255,255,105), width=5)
+        d.rounded_rectangle((55, 270, 185, 367), 20, color+(255,), outline=(238,244,248,255), width=5)
+        d.polygon([(70,282),(170,282),(160,333),(80,333)], fill=(20,39,57,255), outline=(180,216,235,255))
+        d.rectangle((82, 342, 158, 357), fill=(40,49,58,255))
+        d.rounded_rectangle((76, 350, 108, 365), 5, (255,47,47,255))
+        d.rounded_rectangle((132, 350, 164, 365), 5, (255,47,47,255))
+    elif mode == "bus_battle":
+        # Tall double-decker body with two rows of passenger windows.
+        for x in (20, 184):
+            for y in (82, 265):
+                d.rounded_rectangle((x,y,x+36,y+72),12,(8,12,18,255))
+        d.rounded_rectangle((43, 20, 197, 370), 28, color+(255,), outline=(238,244,248,255), width=6)
+        for y in (72, 145, 218):
+            for x in (58, 104, 150):
+                d.rounded_rectangle((x,y,x+34,y+48), 7, (15,39,57,255), outline=(191,225,242,255), width=3)
+        d.rounded_rectangle((65, 28, 175, 61), 8, (14,31,47,255))
+        d.rectangle((56, 332, 184, 348), fill=(34,44,54,255))
+        d.rounded_rectangle((61, 351, 104, 363), 5, (255,49,49,255))
+        d.rounded_rectangle((136, 351, 179, 363), 5, (255,49,49,255))
+    elif mode == "van_sprint":
+        # Compact delivery van with roof panel, windshield and rear cargo doors.
+        for x in (24, 178):
+            for y in (93, 275):
+                d.rounded_rectangle((x,y,x+38,y+78),12,(8,12,18,255))
+        d.rounded_rectangle((48, 30, 192, 360), 28, color+(255,), outline=(238,244,248,255), width=5)
+        d.polygon([(66,48),(174,48),(165,125),(75,125)], fill=(16,37,55,255), outline=(193,224,239,255))
+        d.rounded_rectangle((68, 142, 172, 286), 12, tuple(max(0,c-30) for c in color)+(255,))
+        d.line((120,150,120,278), fill=(240,245,249,190), width=4)
+        d.rectangle((73, 302, 167, 325), fill=(35,44,54,255))
+        d.rounded_rectangle((65, 337, 108, 353), 5, (255,48,48,255))
+        d.rounded_rectangle((132, 337, 175, 353), 5, (255,48,48,255))
+        d.line((83, 90, 157, 90), fill=(255,255,255,150), width=4)
+    elif mode == "animal_stampede":
+        species = ANIMAL_SPECIES[index]
+        fur = {
+            "CHEETAH":(204,151,78), "HORSE":(130,78,48), "TIGER":(224,119,42),
+            "ELEPHANT":(128,143,151), "PANDA":(236,235,222), "DEER":(173,119,68)
+        }[species]
+        # Four moving legs, torso, head, ears and a species-specific silhouette.
+        leg=(48,54,58,255)
+        for x in (60,150):
+            for y in (112,238):
+                d.rounded_rectangle((x,y,x+29,y+112),12,leg)
+                d.ellipse((x-3,y+94,x+33,y+124),fill=(32,35,39,255))
+        d.ellipse((48,95,192,295),fill=fur+(255,),outline=(247,228,191,255),width=4)
+        d.ellipse((76,34,164,154),fill=fur+(255,),outline=(247,228,191,255),width=4)
+        if species in ("ELEPHANT","PANDA"):
+            d.ellipse((35,52,93,145),fill=fur+(255,))
+            d.ellipse((147,52,205,145),fill=fur+(255,))
+        else:
+            d.polygon([(82,70),(68,18),(105,48)],fill=fur+(255,))
+            d.polygon([(135,48),(174,18),(158,80)],fill=fur+(255,))
+        if species == "ELEPHANT":
+            d.rounded_rectangle((102,104,138,205),16,(119,133,142,255))
+            d.arc((95,164,145,230),0,180,fill=(75,88,96,255),width=10)
+        elif species == "HORSE":
+            d.polygon([(84,50),(94,20),(145,32),(162,77)],fill=(48,31,26,255))
+            d.line((90,95,150,95),fill=(240,205,153,255),width=7)
+        elif species == "TIGER":
+            for x,y in ((74,135),(160,154),(88,220),(145,240),(110,180)):
+                d.line((x,y,x+23,y+19),fill=(32,30,26,255),width=9)
+        elif species == "CHEETAH":
+            for x,y in ((78,142),(154,155),(94,225),(145,245),(115,188),(130,115)):
+                d.ellipse((x,y,x+9,y+9),fill=(42,35,27,255))
+        elif species == "PANDA":
+            d.ellipse((82,64,110,94),fill=(20,24,29,255))
+            d.ellipse((130,64,158,94),fill=(20,24,29,255))
+            d.ellipse((91,89,112,112),fill=(20,24,29,255))
+            d.ellipse((128,89,149,112),fill=(20,24,29,255))
+        else:
+            d.line((80,265,50,320,30,302),fill=(96,65,40,255),width=13)
+            d.polygon([(86,39),(68,3),(104,26)],fill=(127,83,49,255))
+            d.polygon([(145,35),(174,4),(160,54)],fill=(127,83,49,255))
+        d.ellipse((100,108,110,118),fill=(10,15,20,255))
+        d.ellipse((132,108,142,118),fill=(10,15,20,255))
+        d.ellipse((113,128,129,140),fill=(25,25,25,255))
+    elif mode == "rocket_rally":
+        # Metallic rocket fuselage, nose cone, porthole, stabilisers and exhaust.
+        d.polygon([(120,8),(178,114),(166,286),(120,348),(74,286),(62,114)],
+                  fill=color+(255,), outline=(234,244,255,255))
+        d.polygon([(120,8),(148,105),(120,128),(92,105)],fill=(235,242,249,255))
+        d.polygon([(65,218),(15,330),(82,300)],fill=(255,80,45,255))
+        d.polygon([(175,218),(225,330),(158,300)],fill=(255,80,45,255))
+        d.ellipse((88,130,152,194),fill=(12,36,60,255),outline=(201,233,250,255),width=7)
+        d.ellipse((102,144,138,180),fill=(91,194,231,255))
+        d.rectangle((98,238,142,290),fill=(43,58,74,255))
+        d.polygon([(90,320),(120,388),(150,320)],fill=(255,166,42,255))
+        d.polygon([(103,330),(120,390),(137,330)],fill=(255,239,153,255))
+        d.line((91,103,110,53),fill=(255,255,255,180),width=6)
+    else:
+        raise ValueError("Unknown racer type: "+mode)
+    return im
+
 def background(mode, seed):
     rng = random.Random(seed)
     y = np.linspace(0,1,H,dtype=np.float32)[:,None]
