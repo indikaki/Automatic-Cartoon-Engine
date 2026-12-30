@@ -1,5 +1,18 @@
 name: Gravity Clash Timed TikTok Release
 on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Attempt a release only inside the selected Colombo slot, after duplicate checks. Off = read-only audit.'
+        type: boolean
+        required: true
+        default: false
+      slot:
+        description: 'Daily video slot to audit or release'
+        type: choice
+        options: ['1', '2', '3']
+        required: true
+        default: '1'
   schedule:
     - cron: '30 6 * * *'
     - cron: '50 6 * * *'
@@ -29,14 +42,21 @@ jobs:
         id: clock
         env:
           CRON: ${{ github.event.schedule }}
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_SLOT: ${{ inputs.slot }}
           TZ: Asia/Colombo
         run: |
-          case "$CRON" in
-            '30 6 * * *'|'50 6 * * *'|'20 7 * * *') slot=1 ;;
-            '30 12 * * *'|'50 12 * * *'|'20 13 * * *') slot=2 ;;
-            '30 16 * * *'|'50 16 * * *'|'20 17 * * *') slot=3 ;;
-            *) exit 1 ;;
-          esac
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            slot="$MANUAL_SLOT"
+            [[ "$slot" =~ ^[123]$ ]]
+          else
+            case "$CRON" in
+              '30 6 * * *'|'50 6 * * *'|'20 7 * * *') slot=1 ;;
+              '30 12 * * *'|'50 12 * * *'|'20 13 * * *') slot=2 ;;
+              '30 16 * * *'|'50 16 * * *'|'20 17 * * *') slot=3 ;;
+              *) exit 1 ;;
+            esac
+          fi
           echo "slot=$slot" >> "$GITHUB_OUTPUT"
           echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
           echo "batch=$(date -d yesterday +%F)" >> "$GITHUB_OUTPUT"
@@ -44,7 +64,7 @@ jobs:
         id: check
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: release-check
+          DELIVERY: ${{ github.event_name == 'workflow_dispatch' && inputs.publish != true && 'audit' || 'release-check' }}
           BATCH_DAY: ${{ steps.clock.outputs.day }}
           RELEASE_SLOT: ${{ steps.clock.outputs.slot }}
         run: python3 -I gravity_delivery/buffer_publish.py
