@@ -41,7 +41,7 @@ jobs:
           echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
           echo "batch=$(date -d yesterday +%F)" >> "$GITHUB_OUTPUT"
       - name: Find completed random video batch
-        if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.enqueue == true
+        if: github.event_name == 'push' || github.event_name == 'push' || github.event_name == 'schedule' || inputs.enqueue == true
         id: batch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,14 +50,14 @@ jobs:
           bash gravity_delivery/find_batch.sh "$BATCH"
           grep -q '^run=[0-9]' "$GITHUB_OUTPUT" || { echo "Daily video batch is not ready; next retry will check again."; exit 1; }
       - uses: actions/download-artifact@v4
-        if: github.event_name == 'schedule' || inputs.enqueue == true
+        if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.enqueue == true
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.batch.outputs.run }}
           name: ${{ steps.batch.outputs.artifact }}
           path: videos
       - name: Upload three random videos and schedule existing daily slots
-        if: github.event_name == 'schedule' || inputs.enqueue == true
+        if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.enqueue == true
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           DELIVERY: enqueue
