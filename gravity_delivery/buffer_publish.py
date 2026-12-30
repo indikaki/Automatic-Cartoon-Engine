@@ -114,6 +114,10 @@ def tags(text):
 def audit(posts):
     counts = Counter(p["status"] for p in posts)
     print("Buffer statuses:", dict(counts), flush=True)
+    for post in posts:
+        if post.get("status") in ("scheduled", "sending", "error", "draft", "needs_approval"):
+            print("Queue entry:", post.get("id"), "status=" + str(post.get("status")),
+                  "due=" + str(post.get("dueAt")), flush=True)
     counts_by_tag = Counter(t for p in posts for t in tags(p["text"])
                             if re.fullmatch(r"#GC(?:V2)?\d{6}R[123]|#GClip[0-9a-f]{16}", t))
     duplicates = sorted(t for t, n in counts_by_tag.items() if n > 1)
