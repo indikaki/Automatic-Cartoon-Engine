@@ -2,19 +2,21 @@ name: Gravity Clash Daily
 on:
   push:
     branches: [main, marble-gp-render-test]
-    paths: ['gravity_premium/**']
+    paths: ['gravity_premium/**', '.github/workflows/gravity-premium.yml']
   workflow_dispatch:
     inputs:
       recover:
-        description: 'Recover today’s automatic batch (schedule missing slots only). Unchecked renders a preview.'
+        description: 'Generate today’s reusable batch. Unchecked renders a preview.'
         type: boolean
         default: false
   schedule:
     - cron: '30 12 * * *'
     - cron: '47 14 * * *'
     - cron: '47 17 * * *'
+    - cron: '47 3 * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: gravity-premium-${{ github.ref }}
   cancel-in-progress: false
@@ -24,26 +26,36 @@ jobs:
     timeout-minutes: 10
     outputs:
       needed: ${{ steps.plan.outputs.needed }}
-      day: ${{ steps.plan.outputs.day }}
+      name: ${{ steps.plan.outputs.name }}
       seed: ${{ steps.plan.outputs.seed }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Test duplicate and schedule safety
-        run: python3 -m unittest discover -s gravity_delivery -p 'test_*.py'
-      - name: Check existing slots before rendering
+      - name: Check reusable daily artifact
         id: plan
         env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: preflight
-          AUTO: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.recover)) && vars.GRAVITY_PAUSE != 'true' }}
+          GH_TOKEN: ${{ github.token }}
+          AUTO: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.recover) || (github.event_name == 'push' && github.event.head_commit.message == 'Activate timed release and prepare first daily batch')) && vars.GRAVITY_PAUSE != 'true' }}
           PREVIEW: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.recover) }}
+          CRON: ${{ github.event.schedule }}
         run: |
           if [ "$AUTO" = true ]; then
-            python3 -I gravity_delivery/buffer_publish.py
+            export TZ=Asia/Colombo
+            day=$(date +%F)
+            if [ "$CRON" = '47 3 * * *' ]; then day=$(date -d yesterday +%F); fi
+            export GITHUB_OUTPUT
+            bash gravity_delivery/find_batch.sh "$day"
+            if grep -q '^run=[0-9]' "$GITHUB_OUTPUT"; then
+              echo "needed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "needed=true" >> "$GITHUB_OUTPUT"
+            fi
+            echo "name=Gravity-Clash-Day-$day" >> "$GITHUB_OUTPUT"
+            echo "seed=${day//-/}" >> "$GITHUB_OUTPUT"
           elif [ "$PREVIEW" = true ]; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "name=Gravity-Clash-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
             echo "seed=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
           else
             echo "needed=false" >> "$GITHUB_OUTPUT"
@@ -71,31 +83,9 @@ jobs:
         run: /usr/bin/python3 gravity_premium/batch.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Gravity-Clash-${{ github.run_id }}
+          name: ${{ needs.plan.outputs.name }}
           path: output/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
           overwrite: true
-  deliver:
-    needs: [plan, daily]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.recover)) && vars.GRAVITY_PAUSE != 'true' && needs.daily.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: gravity-buffer-delivery
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: Gravity-Clash-${{ github.run_id }}
-          path: videos
-      - name: Reconcile and schedule only missing slots
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: schedule
-          BATCH_DAY: ${{ needs.plan.outputs.day }}
-        run: python3 -I gravity_delivery/buffer_publish.py

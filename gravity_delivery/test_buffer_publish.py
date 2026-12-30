@@ -49,3 +49,27 @@ class TestDelivery(unittest.TestCase):
                 b.schedule("c","text","asset",b.due_at(self.day,1).isoformat())
 if __name__ == "__main__":
     unittest.main()
+
+class TestTimedRelease(unittest.TestCase):
+    day = dt.date(2099,1,1)
+    def test_window(self):
+        due=dt.datetime.combine(self.day,dt.time(12),b.COLOMBO)
+        self.assertFalse(b.release_window(due-dt.timedelta(seconds=1),1))
+        self.assertTrue(b.release_window(due,1))
+        self.assertFalse(b.release_window(due+dt.timedelta(minutes=90),1))
+        self.assertFalse(b.release_window(due,2))
+    def test_legacy_not_reused(self):
+        old={"text":"#GC990101R1 #GClip0123456789abcdef","status":"sent"}
+        self.assertFalse(b.release_existing([old],self.day,1))
+        with self.assertRaises(SystemExit):
+            b.release_existing([old],self.day,1,"#GClip0123456789abcdef")
+    def test_release_is_idempotent(self):
+        post={"text":b.release_marker(self.day,1),"status":"sent"}
+        self.assertTrue(b.release_existing([post],self.day,1))
+        with self.assertRaises(SystemExit):
+            b.release_existing([post,post],self.day,1)
+    def test_share_now(self):
+        with patch.object(b,"api",return_value={"createPost":{"post":{"id":"p","status":"sending"}}}) as api:
+            b.share_now("c","text","asset")
+            self.assertIn("mode:shareNow",api.call_args.args[0])
+            self.assertNotIn("dueAt:",api.call_args.args[0])

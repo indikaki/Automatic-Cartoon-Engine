@@ -115,13 +115,13 @@ def audit(posts):
     counts = Counter(p["status"] for p in posts)
     print("Buffer statuses:", dict(counts), flush=True)
     counts_by_tag = Counter(t for p in posts for t in tags(p["text"])
-                            if re.fullmatch(r"#GC\d{6}R[123]|#GClip[0-9a-f]{16}", t))
+                            if re.fullmatch(r"#GC(?:V2)?\d{6}R[123]|#GClip[0-9a-f]{16}", t))
     duplicates = sorted(t for t, n in counts_by_tag.items() if n > 1)
     if duplicates:
         print("WARNING duplicate markers:", ", ".join(duplicates), flush=True)
     early = []
     for p in posts:
-        delivery_tags = sorted(t for t in tags(p["text"]) if re.fullmatch(r"#GC\d{6}R[123]", t))
+        delivery_tags = sorted(t for t in tags(p["text"]) if re.fullmatch(r"#GC(?:V2)?\d{6}R[123]", t))
         if not delivery_tags:
             continue
         if p["status"] == "error":
@@ -131,6 +131,8 @@ def audit(posts):
               "due=" + str(p.get("dueAt")), flush=True)
         if p["status"] == "sent":
             for tag in delivery_tags:
+                if tag.startswith("#GCV2"):
+                    continue
                 try:
                     expected_day = dt.datetime.strptime("20" + tag[3:9], "%Y%m%d").date()
                 except ValueError:
@@ -191,46 +193,91 @@ def schedule(cid, text, asset, due):
     print("Scheduled @gravityclash", post["dueAt"], flush=True)
 
 
-def main():
-    mode = os.getenv("DELIVERY", "audit")
-    if mode not in ("audit", "preflight", "schedule"):
-        raise SystemExit("Unsupported delivery mode; no posts created.")
-    org, cid = channel()
-    posts = recent(org, cid)
-    early = audit(posts)
-    if mode == "audit":
-        return
+def release_marker(day, slot):
+    # New actual-release namespace; legacy slots were all sent prematurely.
+    return f"#GCV2{day:%y%m%d}R{slot}"
+
+
+def release_window(now, slot):
+    """Only publish at/after the assigned Colombo time, never from a stale run."""
+    local = now.astimezone(COLOMBO)
+    due = dt.datetime.combine(local.date(), dt.time((12,18,22)[slot-1]), COLOMBO)
+    return due <= local < due + dt.timedelta(minutes=90)
+
+
+def release_existing(posts, day, slot, digest=None):
+    tag = release_marker(day, slot)
+    matching = [p for p in posts if tag in tags(p.get("text")) or
+                (digest and digest in tags(p.get("text")))]
+    if not matching:
+        return False
+    if len(matching) != 1 or tag not in tags(matching[0].get("text")):
+        raise SystemExit("Duplicate clip/slot detected. No repost: " + tag)
+    status = matching[0]["status"]
+    if status not in ("sent", "sending", "scheduled"):
+        raise SystemExit("Existing Buffer post requires review: " + tag + " " + status)
+    print("Existing release:", tag, status, flush=True)
+    return True
+
+
+def share_now(cid, text, asset):
+    q = """mutation { createPost(input:{
+       channelId:%s text:%s schedulingType:automatic mode:shareNow
+       assets:[{video:{id:%s}}]
+    }) { ... on PostActionSuccess { post { id status dueAt } } ... on MutationError { message } } }"""
+    result = api(q % tuple(map(json.dumps, (cid,text,asset))))["createPost"]
+    post = (result or {}).get("post") or {}
+    if not post.get("id") or post.get("status") not in ("sent","sending","scheduled"):
+        raise SystemExit("Buffer did not confirm immediate delivery; check before retry.")
+    due = parse_time(post.get("dueAt"))
+    if due and due > dt.datetime.now(UTC) + dt.timedelta(minutes=5):
+        raise SystemExit("Buffer unexpectedly scheduled a future time; no blind retry.")
+    print("Buffer accepted timed release:", post["status"], flush=True)
+
+
+def release(mode, org, cid, posts):
+    slot = int(os.environ["RELEASE_SLOT"])
+    if slot not in (1,2,3):
+        raise SystemExit("Invalid release slot")
+    now = dt.datetime.now(COLOMBO)
     day = batch_day()
-    if early:
-        raise SystemExit("Buffer timing anomaly; review future-due sent posts before publishing.")
-    pending = [slot for slot in (1,2,3) if not existing(posts, day, slot)]
-    if mode == "preflight":
-        write_output("day", day.isoformat())
-        write_output("seed", day.strftime("%Y%m%d"))
-        write_output("needed", "true" if pending else "false")
-        print("Remaining slots:", pending)
+    # A queued runner crossing midnight cannot publish yesterday's clip.
+    if day != now.date() or not release_window(now, slot):
+        raise SystemExit("Outside assigned publishing window. No upload.")
+    if release_existing(posts, day, slot):
+        write_output("needed", "false")
+        return
+    if mode == "release-check":
+        write_output("needed", "true")
         return
     files = sorted(Path("videos").glob("*.mp4"))
     if len(files) != 3 or any(f.is_symlink() for f in files):
-        raise SystemExit("Expected three verified videos")
-    for slot, file in enumerate(files, 1):
-        digest = "#GClip" + hashlib.sha256(file.read_bytes()).hexdigest()[:16]
-        if existing(posts, day, slot, digest):
-            continue
-        due = due_at(day, slot)
-        if due <= dt.datetime.now(UTC) + dt.timedelta(minutes=5):
-            raise SystemExit("Stale slot. No late or duplicate posting.")
-        caption = file.with_suffix(".txt").read_text().strip()
-        text = f"{caption} {marker(day, slot)} {digest}"
-        # Read/write failures are not retried blindly. Next backup re-reads Buffer.
-        asset = upload(org, file)
-        schedule(cid, text, asset, due.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
-        posts.append({"text":text, "status":"scheduled", "dueAt":due.isoformat()})
-    # Confirm persisted state independently of mutation response.
-    verified = recent(org, cid)
-    if not all(existing(verified, day, slot) for slot in (1,2,3)):
-        raise SystemExit("Buffer did not retain all three slots; next backup will reconcile.")
-    print("PASS all three slots verified in Buffer.")
+        raise SystemExit("Expected three verified clips from the daily batch")
+    file = files[slot-1]
+    digest = "#GClip" + hashlib.sha256(file.read_bytes()).hexdigest()[:16]
+    if release_existing(posts, day, slot, digest):
+        return
+    if not release_window(dt.datetime.now(COLOMBO), slot):
+        raise SystemExit("Publishing window expired before upload")
+    asset = upload(org,file)
+    if not release_window(dt.datetime.now(COLOMBO), slot):
+        raise SystemExit("Publishing window expired during asset upload. No post.")
+    text = f"{file.with_suffix('.txt').read_text().strip()} {release_marker(day,slot)} {digest}"
+    share_now(cid,text,asset)
+    # Verify persisted record; no blind mutation retry on timeout.
+    if not release_existing(recent(org,cid),day,slot,digest):
+        raise SystemExit("Post not visible yet; next backup checks before retrying.")
+
+
+def main():
+    mode = os.getenv("DELIVERY", "audit")
+    if mode not in ("audit", "release-check", "release"):
+        raise SystemExit("Unsupported delivery mode; no posts created.")
+    org, cid = channel()
+    posts = recent(org, cid)
+    audit(posts)
+    if mode != "audit":
+        release(mode,org,cid,posts)
 
 
 if __name__ == "__main__":
