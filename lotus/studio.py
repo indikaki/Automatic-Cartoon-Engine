@@ -2,7 +2,6 @@
 import importlib.util
 import os
 import subprocess
-import sys
 import unicodedata
 import wave
 from pathlib import Path
@@ -49,22 +48,15 @@ def render_line(line, path):
         length,pause=TIMING[style]
         ratio=2**(shift/12)
         raw=path.with_suffix('.raw.wav')
-        subprocess.run([sys.executable,'-m','piper','-m',str(source),'-f',str(raw),
-                        '--length-scale',str(length*ratio/speed),
-                        '--sentence-silence',str(pause*ratio)],
-                       input=text+'\n',text=True,check=True,timeout=300)
-        with wave.open(str(raw)) as w:
-            rate=w.getframerate()
-            channels=w.getnchannels()
-            width=w.getsampwidth()
-            data=w.readframes(w.getnframes())
-        if width!=2 or channels!=1:
-            raise ValueError('Unexpected Piper PCM format')
-        # Rebuild the WAV with complete PCM frames and a correct data length.
-        clean=raw.with_suffix('.clean.wav')
-        with wave.open(str(clean),'wb') as w:
-            w.setparams((channels,width,rate,0,'NONE','NONE'))
-            w.writeframes(data[:len(data)//(width*channels)*(width*channels)])
+        from piper.voice import PiperVoice
+        from piper.config import SynthesisConfig
+        voice=PiperVoice.load(str(source))
+        rate=voice.config.sample_rate
+        config=SynthesisConfig(length_scale=length*ratio/speed)
+        # Pause lengths must be whole mono s16 samples. A single odd byte
+        # between sentences shifts every following sample into static.
+        clean=raw
+        write_chunks(clean,voice.synthesize(text,syn_config=config),rate,pause*ratio)
         subprocess.run(['ffmpeg','-v','error','-y','-i',str(clean),'-af',
                         f'asetrate={round(rate*ratio)},aresample={rate}:osf=flt,volume=0.65,alimiter=limit=0.85:level=false','-c:a','pcm_s16le',str(path)],check=True)
     import array, math
@@ -76,3 +68,22 @@ def render_line(line, path):
         if rms<12 or sum(abs(x)>=32760 for x in pcm)>=.02*len(pcm):
             raise ValueError(f'Silent or clipped V4 speech: role={role}, rms={rms:.1f}, clipped={sum(abs(x)>=32760 for x in pcm)/len(pcm):.3%}')
     print('V4', 'native' if core else 'portable', role, model, style, round(rms),flush=True)
+
+
+def write_chunks(path,chunks,rate,pause):
+    gap=b'\x00\x00'*round(rate*pause)
+    with wave.open(str(path),'wb') as out:
+        out.setparams((1,2,rate,0,'NONE','NONE'))
+        written=False
+        for chunk in chunks:
+            pcm=chunk.audio_int16_bytes
+            if (chunk.sample_rate,chunk.sample_width,chunk.sample_channels)!=(rate,2,1) or len(pcm)%2:
+                raise ValueError('Invalid Piper sentence format or partial PCM sample')
+            if not pcm:
+                continue
+            if written:
+                out.writeframesraw(gap)
+            out.writeframesraw(pcm)
+            written=True
+        if not written:
+            raise ValueError('No speech from Piper')
