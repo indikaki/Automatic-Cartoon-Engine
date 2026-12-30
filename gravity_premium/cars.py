@@ -19,9 +19,9 @@ CAR_COLORS = [
 COUNTRIES = ["ITALY", "JAPAN", "GERMANY", "BRAZIL", "FRANCE", "SRI LANKA"]
 
 def validate(mode):
-    if mode not in CAR_MODES:
-        raise ValueError("Unknown Gravity Clash car mode: " + str(mode))
-    assert len(set(CAR_MODES)) == 2
+    if mode not in RACE_MODES:
+        raise ValueError("Unknown Gravity Clash race mode: " + str(mode))
+    assert len(set(RACE_MODES)) == len(RACE_MODES)
     return True
 
 def font(size, bold=True):
@@ -250,6 +250,12 @@ def background(mode, seed):
     a = np.zeros((H,W,3),dtype=np.uint8)
     if mode == "coastal_gt":
         top = np.array([16,82,132]); bottom = np.array([105,174,189])
+    elif mode == "rocket_rally":
+        top = np.array([5,8,34]); bottom = np.array([34,24,82])
+    elif mode == "animal_stampede":
+        top = np.array([81,154,198]); bottom = np.array([204,160,91])
+    elif mode == "bike_gp":
+        top = np.array([39,90,119]); bottom = np.array([117,151,117])
     else:
         top = np.array([14,35,62]); bottom = np.array([174,126,84])
     for c in range(3):
@@ -272,6 +278,28 @@ def background(mode, seed):
                 py = 355+rng.randrange(-20,90)
                 d.line((px,py,px,py-85), fill=(49,66,43), width=8)
                 d.ellipse((px-35,py-105,px+35,py-55), fill=(27,107,70))
+    elif mode == "animal_stampede":
+        d.rectangle((0,horizon,1080,900), fill=(191,151,83))
+        d.polygon([(0,420),(210,340),(410,430),(600,350),(850,430),(1080,360),(1080,850),(0,850)],fill=(93,125,76))
+        d.polygon([(0,510),(220,440),(440,510),(690,430),(900,520),(1080,460),(1080,920),(0,920)],fill=(111,143,78))
+        for side in (-1,1):
+            for j in range(9):
+                px=50+j*65 if side<0 else 740+j*40
+                py=440+rng.randrange(-20,100)
+                d.rectangle((px-5,py-105,px+5,py),fill=(72,54,32))
+                d.ellipse((px-38,py-145,px+38,py-65),fill=(43,105,59))
+    elif mode == "rocket_rally":
+        d.rectangle((0,horizon,1080,850),fill=(13,17,51))
+        for j in range(95):
+            px=rng.randrange(1080);py=rng.randrange(80,850);rr=rng.choice((1,2,3))
+            d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=rng.choice(((180,211,255),(255,235,180),(132,159,232))))
+        d.ellipse((780,250,1080,550),fill=(74,57,133),outline=(164,135,255),width=8)
+        d.ellipse((825,290,1050,515),fill=(45,38,98))
+        d.ellipse((20,280,220,480),fill=(26,88,123),outline=(112,210,247),width=7)
+    elif mode == "bike_gp":
+        d.rectangle((0,horizon,1080,850),fill=(64,105,105))
+        d.polygon([(0,460),(190,290),(380,470),(570,270),(790,455),(980,290),(1080,400),(1080,850),(0,850)],fill=(49,91,78))
+        d.polygon([(0,500),(210,360),(410,540),(610,350),(830,540),(1080,390),(1080,900),(0,900)],fill=(75,118,83))
     else:
         d.rectangle((0,horizon,1080,800), fill=(53,76,92))
         for side in (-1,1):
@@ -290,7 +318,7 @@ def background(mode, seed):
         d.rectangle((710,330,900,410), fill=(232,220,188))
         d.rectangle((735,300,875,350), fill=(190,78,49))
         label(d,(805,375),"COASTAL GT",20,"#ffffff")
-    else:
+    elif mode not in ("animal_stampede","rocket_rally"):
         d.polygon([(0,410),(1080,410),(1080,460),(0,460)], fill=(31,43,55))
         for x0 in range(0,1080,30):
             d.line((x0,415,x0+18,455), fill=(115,132,142), width=2)
@@ -312,7 +340,8 @@ def draw_road(im, progress, mode):
     for y in ys:
         c,h=road_geometry(y,progress,mode)
         left.append((int(c-h),y)); right.append((int(c+h),y))
-    d.polygon(left+right[::-1], fill=(39,44,51))
+    road_color = (67,62,48) if mode == "animal_stampede" else ((23,25,55) if mode == "rocket_rally" else (39,44,51))
+    d.polygon(left+right[::-1], fill=road_color)
     # Asphalt texture and edge rumble strips.
     for j in range(75):
         y=420+j*20
@@ -354,13 +383,13 @@ def draw_road(im, progress, mode):
                 d.rectangle((x,y-12,x+2*h/28,y+12), fill=(8,14,22) if i%2==0 else (245,245,240))
             label(d,(c,y-45),"FINISH",38,"#fff0a3")
 
-def overlay_hud(im, mode, elapsed, progress, standings, seed):
+def overlay_hud(im, mode, elapsed, progress, standings, seed, names):
     d=ImageDraw.Draw(im,"RGBA")
-    accent=(255,204,75,255) if mode=="supercar_gp" else (99,235,255,255)
+    accent=(255,204,75,255) if mode in ("supercar_gp","lorry_rumble","bus_battle") else ((99,235,255,255) if mode != "animal_stampede" else (180,245,126,255))
     d.rounded_rectangle((48,56,1032,240),34,fill=(5,13,27,224),outline=accent,width=3)
-    title="SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT"
+    title=MODE_TITLES[mode]
     label(d,(540,113),"GRAVITY CLASH  /  "+title,53,accent)
-    label(d,(540,190),"RACE 01     •     6 DRIVERS     •     "+("CITY CIRCUIT" if mode=="supercar_gp" else "OCEAN DRIVE"),27,"#e6f3ff")
+    label(d,(540,190),"RACE 01     •     6 RACERS     •     "+MODE_SUBTITLES[mode],27,"#e6f3ff")
     # Position, lap and speed HUD.
     d.rounded_rectangle((65,267,1015,340),22,fill=(5,13,27,205),outline=(100,139,165,180),width=2)
     label(d,(185,304),"LAP  1 / 1",32,"white")
@@ -374,7 +403,7 @@ def overlay_hud(im, mode, elapsed, progress, standings, seed):
         color=CAR_COLORS[i]
         d.ellipse((116,y-11,138,y+11),fill=color+(255,))
         label(d,(180,y),f"{rank:02d}",25,"#ffffff")
-        label(d,(300,y),COUNTRIES[i],25,"#f4f7fa","lm")
+        label(d,(300,y),names[i],25,"#f4f7fa","lm")
         barw=int(400*max(0,min(1,p)))
         d.rounded_rectangle((475,y-8,875,y+8),7,fill=(37,52,69,255))
         if barw: d.rounded_rectangle((475,y-8,475+barw,y+8),7,fill=color+(255,))
@@ -410,7 +439,8 @@ def render(mode, seed):
     wav=Path(f"{mode}-{seed}.wav")
     caption=Path(f"{mode}-{seed}.txt")
     bg=background(mode,seed)
-    sprites=[car_sprite(i) for i in range(6)]
+    sprites=[vehicle_sprite(mode,i) for i in range(6)]
+    names=participant_names(mode,seed)
     speed=[rng.uniform(.965,1.045) for _ in range(6)]
     lane0=[-0.77,-0.46,-0.15,.15,.46,.77]
     lane_phase=[rng.random()*math.tau for _ in range(6)]
@@ -452,14 +482,14 @@ def render(mode, seed):
                     dd.line((x-95,y+100,x-115,y+210),fill=(255,255,255,85),width=4)
                     dd.line((x+95,y+100,x+115,y+210),fill=(255,255,255,65),width=4)
             standings=sorted(enumerate(progress),key=lambda z:z[1],reverse=True)
-            overlay_hud(im,mode,race_t,camera,standings,seed)
+            overlay_hud(im,mode,race_t,camera,standings,seed,names)
             d=ImageDraw.Draw(im,"RGBA")
             if t<INTRO:
                 d.rectangle((0,0,W,H),fill=(3,10,22,85))
                 label(d,(540,660),"GRAVITY CLASH",90,"#ffffff")
-                label(d,(540,790),"SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT",100,
-                      "#ffce55" if mode=="supercar_gp" else "#65efff")
-                label(d,(540,920),"PROCEDURAL RACING  •  SIX UNIQUE CARS",38,"#e8f5ff")
+                label(d,(540,790),MODE_TITLES[mode],100,
+                      "#ffce55" if mode in ("supercar_gp","lorry_rumble","bus_battle") else "#65efff")
+                label(d,(540,920),"PROCEDURAL RACING  •  SIX UNIQUE RACERS",38,"#e8f5ff")
                 label(d,(540,1250),"ENGINE START",48,"#ffffff")
             elif t<INTRO+COUNTDOWN:
                 count=3-int(t-INTRO)
@@ -471,8 +501,8 @@ def render(mode, seed):
                 winner=standings[0][0]
                 label(d,(540,565),"CHECKERED FLAG",72,"#ffffff")
                 label(d,(540,700),"RACE WINNER",54,"#75f5dc")
-                label(d,(540,850),COUNTRIES[winner],120,"#ffdc67")
-                label(d,(540,980),"CAR  "+str(winner+1)+"   •   "+("SUPERCAR GRAND PRIX" if mode=="supercar_gp" else "COASTAL GT"),38,"#ffffff")
+                label(d,(540,850),names[winner],120,"#ffdc67")
+                label(d,(540,980),MODE_TITLES[mode],38,"#ffffff")
                 # Confetti from a deterministic seed.
                 conf=random.Random(seed+frame_no//8)
                 for j in range(75):
@@ -488,18 +518,23 @@ def render(mode, seed):
         except Exception: pass
         proc.kill()
         raise
-    caption.write_text(
-        ("🏁 Gravity Clash Supercar Grand Prix — six supercars, a city circuit, overtakes and a checkered finish. "
-         if mode=="supercar_gp" else
-         "🌊 Gravity Clash Coastal GT — six GT racers on a winding ocean-side circuit with coastal scenery and a checkered finish. ")
-        + "#GravityClash #CarRacing #RacingGame #Gaming #TikTok\n",
-        encoding="utf-8")
+    descriptions = {
+        "supercar_gp":"🏁 Six supercars battle through a city circuit to a checkered finish.",
+        "coastal_gt":"🌊 Six GT racers battle along a winding ocean-side circuit.",
+        "bike_gp":"🏍️ Six superbikes race through a scenic mountain speedway.",
+        "lorry_rumble":"🚛 Six giant lorries battle on a heavy-haul highway.",
+        "bus_battle":"🚌 Six double-decker buses race through the downtown expressway.",
+        "van_sprint":"🚐 Six custom vans sprint through a neon city circuit.",
+        "animal_stampede":"🐆 Six wild animals race across a savannah dirt track.",
+        "rocket_rally":"🚀 Six rockets blast around an orbital neon raceway."
+    }
+    caption.write_text(descriptions[mode]+" #GravityClash #RacingGame #Gaming #TikTok\n",encoding="utf-8")
     wav.unlink(missing_ok=True)
     print("Rendered",out,"at 1080x1920 / 60 FPS",flush=True)
 
 if __name__=="__main__":
     if len(sys.argv)>1 and sys.argv[1]=="--test":
-        for mode in CAR_MODES: validate(mode)
-        print("Both Gravity Clash car modes validated.")
+        for mode in RACE_MODES: validate(mode)
+        print("All eight Gravity Clash racing modes validated.")
     else:
         render(sys.argv[1],int(sys.argv[2]))
