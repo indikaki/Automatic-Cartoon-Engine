@@ -1,0 +1,324 @@
+{
+  "title": "නැතිවූ පසුම්බිය",
+  "characters": {
+    "කවිඳු": "human",
+    "මිනූ": "human",
+    "බස් කොන්දොස්තර": "human",
+    "සීයා": "human"
+  },
+  "editorial_review": true,
+  "voice_cast": {
+    "කවිඳු": {
+      "studio_role": "son"
+    },
+    "මිනූ": {
+      "studio_role": "villager"
+    },
+    "බස් කොන්දොස්තර": {
+      "studio_role": "villager"
+    },
+    "සීයා": {
+      "studio_role": "bear"
+    }
+  },
+  "scenes": [
+    {
+      "background": "city",
+      "story_beat": "hook",
+      "duration": 3.2,
+      "lead": 0.25,
+      "directed": true,
+      "shot": "wide",
+      "visual": "වැස්ස නතර වූ නගර බස් නැවතුම. කවිඳු බිම තිබෙන පසුම්බිය දකිනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 410,
+          "y": 610,
+          "scale": 1.2,
+          "face": 1,
+          "action": "walk",
+          "dx": 45
+        },
+        {
+          "type": "human",
+          "speaker": "මිනූ",
+          "x": 850,
+          "y": 610,
+          "scale": 1.12,
+          "face": -1,
+          "action": "idle",
+          "dx": 0
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "කවිඳු",
+          "text": "මිනූ! මෙන්න බිම පසුම්බියක් තියෙනවා.",
+          "mood": "curious"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "story_beat": "problem",
+      "duration": 3.5,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "pair",
+      "visual": "කවිඳු පසුම්බිය අතට ගෙන විවෘත නොකර මිනූට පෙන්වනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 475,
+          "y": 610,
+          "scale": 1.2,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "human",
+          "speaker": "මිනූ",
+          "x": 790,
+          "y": 610,
+          "scale": 1.12,
+          "face": -1,
+          "action": "walk",
+          "dx": -35
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "මිනූ",
+          "text": "ඒක කාගේද දන්නේ නැහැ. ඇතුළේ ලිපිනයක් තියෙනවද?",
+          "mood": "curious"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "story_beat": "attempt",
+      "duration": 3.4,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "close",
+      "visual": "කවිඳු පසුම්බිය තුළ ඇති හැඳුනුම්පතේ නම පමණක් බලනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 630,
+          "y": 610,
+          "scale": 1.25,
+          "face": -1,
+          "action": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "කවිඳු",
+          "text": "මෙන්න නමක් තියෙනවා. අපි කොන්දොස්තර මහත්තයාට දෙමු.",
+          "mood": "gentle"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "story_beat": "twist",
+      "duration": 3.8,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "pair",
+      "visual": "බස් කොන්දොස්තර කලබලයෙන් පසුම්බියක් සොයමින් එනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 440,
+          "y": 610,
+          "scale": 1.15,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "human",
+          "speaker": "බස් කොන්දොස්තර",
+          "x": 870,
+          "y": 610,
+          "scale": 1.2,
+          "face": -1,
+          "action": "walk",
+          "dx": -70
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "බස් කොන්දොස්තර",
+          "text": "පුතේ, මෙතැන පසුම්බියක් දැක්කද? මගියෙකුට ඒක නැතිවෙලා.",
+          "mood": "worried"
+        }
+      ]
+    },
+    {
+      "background": "city",
+      "story_beat": "attempt",
+      "duration": 3.5,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "pair",
+      "visual": "කවිඳු පසුම්බිය කොන්දොස්තරට දෙයි. කොන්දොස්තර සතුටින් ස්තුති කරනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 470,
+          "y": 610,
+          "scale": 1.2,
+          "face": 1,
+          "action": "walk",
+          "dx": 35
+        },
+        {
+          "type": "human",
+          "speaker": "බස් කොන්දොස්තර",
+          "x": 790,
+          "y": 610,
+          "scale": 1.2,
+          "face": -1,
+          "action": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "කවිඳු",
+          "text": "මේකද මහත්තයා? අපිට බස් නැවතුමේ තිබිලා හම්බුණේ.",
+          "mood": "happy"
+        },
+        {
+          "speaker": "බස් කොන්දොස්තර",
+          "text": "ඔව් පුතේ! බොහොම ස්තුතියි. මම අයිතිකාරයා හොයන්නම්.",
+          "mood": "happy"
+        }
+      ]
+    },
+    {
+      "background": "village",
+      "story_beat": "journey",
+      "duration": 3.5,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "wide",
+      "visual": "සීයා බස් නැවතුමට පැමිණ පසුම්බිය තමන්ගේ බව හඳුනාගන්නවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "සීයා",
+          "x": 820,
+          "y": 610,
+          "scale": 1.25,
+          "face": -1,
+          "action": "walk",
+          "dx": -45
+        },
+        {
+          "type": "human",
+          "speaker": "බස් කොන්දොස්තර",
+          "x": 470,
+          "y": 610,
+          "scale": 1.15,
+          "face": 1,
+          "action": "idle"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "සීයා",
+          "text": "අනේ පුතේ, මගේ පසුම්බිය! ඒක නැතිවුණා කියලා මම හොඳටම කලබල වුණා.",
+          "mood": "worried"
+        }
+      ]
+    },
+    {
+      "background": "village",
+      "story_beat": "payoff",
+      "duration": 3.8,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "pair",
+      "visual": "කොන්දොස්තර සීයාට පසුම්බිය ආපසු දෙනවා. සීයා කවිඳුට ස්තුති කරනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 390,
+          "y": 610,
+          "scale": 1.15,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "human",
+          "speaker": "සීයා",
+          "x": 790,
+          "y": 610,
+          "scale": 1.25,
+          "face": -1,
+          "action": "walk",
+          "dx": -25
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "සීයා",
+          "text": "පුතේ, ඔයාගේ අවංකකම මට ලොකු උදව්වක් වුණා. ස්තුතියි!",
+          "mood": "happy"
+        }
+      ]
+    },
+    {
+      "background": "park",
+      "story_beat": "payoff",
+      "duration": 3.5,
+      "lead": 0.2,
+      "directed": true,
+      "shot": "wide",
+      "visual": "කවිඳු සහ මිනූ ගෙදර යන අතර එකිනෙකාට සිනාසෙනවා. හිරු එළිය ගස් අතරින් වැටෙනවා.",
+      "actors": [
+        {
+          "type": "human",
+          "speaker": "කවිඳු",
+          "x": 410,
+          "y": 610,
+          "scale": 1.2,
+          "face": 1,
+          "action": "walk",
+          "dx": 75
+        },
+        {
+          "type": "human",
+          "speaker": "මිනූ",
+          "x": 760,
+          "y": 610,
+          "scale": 1.12,
+          "face": -1,
+          "action": "walk",
+          "dx": 70
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "මිනූ",
+          "text": "අද අපි හරි දෙයක් කළා නේද?",
+          "mood": "happy"
+        },
+        {
+          "speaker": "කවිඳු",
+          "text": "ඔව්. අනුන්ගේ දෙයක් ආපසු දෙන එක තමයි හරිම දේ.",
+          "mood": "happy"
+        }
+      ]
+    }
+  ]
+}
