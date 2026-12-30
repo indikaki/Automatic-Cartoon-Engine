@@ -1,0 +1,396 @@
+{
+  "title": "බූබූගේ නහයේ තරුව",
+  "scenes": [
+    {
+      "visual": "සඳ පායා ඇති වැව ළඟට ටිකිරි සහ බූබූ එති.",
+      "duration": 3.3,
+      "lead": 0,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 104,
+          "dx": 335,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "hop"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 1025,
+          "dx": -259,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "walk"
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 0,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": []
+    },
+    {
+      "visual": "නිවෙමින් දැල්වෙන පුංචි එළියක් ටිකිරි වටා පියාඹයි.",
+      "duration": 4,
+      "lead": 0.36,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 1,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "බූබූ, අන්න බලන්න! අර තරුව බිමට ඇවිල්ලා!",
+          "mood": "excited"
+        }
+      ]
+    },
+    {
+      "visual": "එළිය බූබූගේ නහය මත වසයි.",
+      "duration": 4,
+      "lead": 1.84,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 2,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "බූබූ",
+          "text": "කෝ? මට පේන්නෙ නෑනේ!",
+          "mood": "curious"
+        }
+      ]
+    },
+    {
+      "visual": "ටිකිරි පෙන්වයි. බූබූ ඇස් දෙක ළං කර නහය දෙස බලයි.",
+      "duration": 5,
+      "lead": 0.24,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 3,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "ඔයාගෙ නහය උඩ අනේ!",
+          "mood": "happy"
+        },
+        {
+          "speaker": "බූබූ",
+          "text": "හෑ! මගේ නහය ටෝච් එකක් වෙලා!",
+          "mood": "excited"
+        }
+      ]
+    },
+    {
+      "visual": "කිකී පියාඹා ඇවිත් අත්තේ වසයි.",
+      "duration": 5,
+      "lead": 1.42,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        },
+        {
+          "type": "parrot",
+          "speaker": "කිකී",
+          "x": 961,
+          "y": 208,
+          "scale": 1.02,
+          "face": -1
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 4,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "කිකී",
+          "text": "අයියෝ බූබූ! ඒ කණාමැදිරියෙක්නේ!",
+          "mood": "happy"
+        }
+      ]
+    },
+    {
+      "visual": "කණාමැදිරියා දෙවරක් එළිය දල්වයි.",
+      "duration": 5,
+      "lead": 0.32,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        },
+        {
+          "type": "parrot",
+          "speaker": "කිකී",
+          "x": 961,
+          "y": 208,
+          "scale": 1.02,
+          "face": -1
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 5,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "එයා සැරින් සැරේ පත්තු වෙන්නෙ ඇයි?",
+          "mood": "curious"
+        },
+        {
+          "speaker": "කිකී",
+          "text": "යාළුවන්ට කතා කරනවා ඇති.",
+          "mood": "gentle"
+        }
+      ]
+    },
+    {
+      "visual": "වැව දෙපසින් දිලිසෙන මිතුරෝ රෑනක් ළං වෙති.",
+      "duration": 4.9,
+      "lead": 1.4,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        },
+        {
+          "type": "parrot",
+          "speaker": "කිකී",
+          "x": 961,
+          "y": 208,
+          "scale": 1.02,
+          "face": -1
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 6,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "බූබූ",
+          "text": "අන්න! එහා පැත්තෙනුත් එළි පත්තු වෙනවා!",
+          "mood": "excited"
+        }
+      ]
+    },
+    {
+      "visual": "නහයෙන් ඉගිලෙන කණාමැදිරියා යාළුවන් හා එක්වෙයි.",
+      "duration": 5,
+      "lead": 0.65,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        },
+        {
+          "type": "parrot",
+          "speaker": "කිකී",
+          "x": 961,
+          "y": 208,
+          "scale": 1.02,
+          "face": -1
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 7,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "ටිකිරි",
+          "text": "අනේ ලස්සන! අහසම බිමට ඇවිල්ලා වගේ!",
+          "mood": "happy"
+        }
+      ]
+    },
+    {
+      "visual": "පුංචි එළි හදවතක හැඩයට එකතු වෙයි.",
+      "duration": 5,
+      "lead": 0.45,
+      "actors": [
+        {
+          "type": "rabbit",
+          "speaker": "ටිකිරි",
+          "x": 439,
+          "dx": 0,
+          "y": 634,
+          "scale": 1.11,
+          "face": 1,
+          "action": "idle"
+        },
+        {
+          "type": "bear",
+          "speaker": "බූබූ",
+          "x": 766,
+          "dx": 0,
+          "y": 639,
+          "scale": 1.3,
+          "face": -1,
+          "action": "idle"
+        },
+        {
+          "type": "parrot",
+          "speaker": "කිකී",
+          "x": 961,
+          "y": 208,
+          "scale": 1.02,
+          "face": -1
+        }
+      ],
+      "background": "forest_sunset",
+      "beat": 8,
+      "prop": "firefly",
+      "directed": true,
+      "dialogue": [
+        {
+          "speaker": "බූබූ",
+          "text": "එහෙනම් දැන් මගේ ටෝච් එක නිවාගන්නද?",
+          "mood": "curious"
+        },
+        {
+          "speaker": "ටිකිරි",
+          "text": "අනේ බූබූ!",
+          "mood": "happy"
+        }
+      ]
+    }
+  ]
+}
