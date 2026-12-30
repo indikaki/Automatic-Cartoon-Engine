@@ -59,7 +59,7 @@ class TestTimedRelease(unittest.TestCase):
         self.assertFalse(b.release_window(due+dt.timedelta(minutes=90),1))
         self.assertFalse(b.release_window(due,2))
     def test_legacy_not_reused(self):
-        old={"text":"#GC990101R1 #GClip0123456789abcdef","status":"sent"}
+        old={"text":"#GC980101R1 #GClip0123456789abcdef","status":"sent"}
         self.assertFalse(b.release_existing([old],self.day,1))
         with self.assertRaises(SystemExit):
             b.release_existing([old],self.day,1,"#GClip0123456789abcdef")
