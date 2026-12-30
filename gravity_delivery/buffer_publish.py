@@ -235,10 +235,10 @@ def enqueue_existing(posts, day, slot, digest=None):
     if tag in post_tags and due != expected:
         raise SystemExit("Existing scheduled post has a different time: " + tag)
     if status == "scheduled" and due != expected:
-        raise SystemExit("Legacy scheduled post has a different time: " + tag)
+        raise SystemExit("Existing scheduled post has a different time: " + tag)
     if status == "sent" and due and due > dt.datetime.now(UTC):
         raise SystemExit("Buffer marked a future post sent; no duplicate created: " + tag)
-    print("Already queued/used:", tag if tag in post_tags else legacy, status, flush=True)
+    print("Already queued/used:", tag, status, flush=True)
     return True
 
 
