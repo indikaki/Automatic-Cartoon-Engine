@@ -1,0 +1,64 @@
+name: Beat Bounce Preview
+on:
+  push:
+    branches: [marble-music-style]
+    paths:
+      - 'gravity_premium/beatbounce.py'
+      - 'gravity_premium/games.py'
+      - 'gravity_premium/daily.py'
+      - 'gravity_premium/tests.py'
+      - '.github/workflows/beatbounce-preview.yml'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Random course seed'
+        required: true
+        default: '20301230'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install numpy pillow
+      - name: Validate source and physics across seeds
+        run: |
+          python -m py_compile gravity_premium/beatbounce.py gravity_premium/daily.py gravity_premium/games.py
+          python gravity_premium/tests.py
+      - name: Render full 36-second Beat Bounce video
+        env:
+          GAME_SEED: ${{ github.event.inputs.seed || '20301230' }}
+        run: python gravity_premium/daily.py beatbounce
+      - name: Validate MP4 streams and full decode
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          p="beatbounce-${{ github.event.inputs.seed || '20301230' }}.mp4"
+          d=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',p]))
+          v=next(s for s in d['streams'] if s['codec_type']=='video')
+          a=next(s for s in d['streams'] if s['codec_type']=='audio')
+          assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_frames'])) == (1080,1920,'60/1',2160), v
+          assert a['channels']==2 and abs(float(v['duration'])-36.0)<0.04 and abs(float(a['duration'])-36.0)<0.04
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',p,'-map','0:v','-map','0:a','-f','null','-'],check=True)
+          print('PASS: 36 seconds, 1080x1920, 60 FPS, stereo AAC, complete decode')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gravity-Clash-Beat-Bounce-Preview
+          path: |
+            beatbounce-*.mp4
+            beatbounce-*.txt
+          if-no-files-found: error
+          retention-days: 7
