@@ -532,9 +532,20 @@ def render(mode, seed):
     wav.unlink(missing_ok=True)
     print("Rendered",out,"at 1080x1920 / 60 FPS",flush=True)
 
+def smoke_test():
+    for mode in RACE_MODES:
+        validate(mode)
+        seed = 20261231
+        sample = background(mode, seed)
+        sprites = [vehicle_sprite(mode, i) for i in range(6)]
+        assert all(sprite.size == (240, 390) for sprite in sprites)
+        draw_road(sample, 0.37, mode)
+        overlay_hud(sample, mode, 12.0, 0.37, list(enumerate([0.9,0.8,0.7,0.6,0.5,0.4])), seed,
+                    participant_names(mode, seed))
+    print("All eight racing modes passed sprite, scenery and HUD smoke tests.", flush=True)
+
 if __name__=="__main__":
     if len(sys.argv)>1 and sys.argv[1]=="--test":
-        for mode in RACE_MODES: validate(mode)
-        print("All eight Gravity Clash racing modes validated.")
+        smoke_test()
     else:
         render(sys.argv[1],int(sys.argv[2]))
