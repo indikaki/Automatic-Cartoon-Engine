@@ -1,5 +1,7 @@
 from games import *
 import time
+from cars import smoke_test
+smoke_test()
 for mode in range(len(modes)):
  t=time.time()
  if modes[mode] in ('supercar_gp','coastal_gt','bike_gp','lorry_rumble','bus_battle','van_sprint','animal_stampede','rocket_rally'):
