@@ -5,6 +5,10 @@ from functools import lru_cache
 from PIL import Image,ImageChops,ImageDraw,ImageFont,ImageFilter
 import numpy as np
 seed=int(os.environ['GAME_SEED'])
+if len(sys.argv)>1 and sys.argv[1] in ('supercar_gp','coastal_gt'):
+ from cars import render
+ render(sys.argv[1],seed)
+ raise SystemExit(0)
 if len(sys.argv)>1 and sys.argv[1]=='beatbounce':
  from beatbounce import render
  render(seed)
