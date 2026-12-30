@@ -50,6 +50,41 @@ class TestDelivery(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+class TestDailyEnqueue(unittest.TestCase):
+    day = dt.date(2099,1,1)
+
+    def test_queue_times_keep_existing_colombo_schedule(self):
+        self.assertEqual(b.scheduled_due(self.day,1),dt.datetime.combine(self.day,dt.time(12),b.COLOMBO))
+        self.assertEqual(b.scheduled_due(self.day,2),dt.datetime.combine(self.day,dt.time(18),b.COLOMBO))
+        self.assertEqual(b.scheduled_due(self.day,3),dt.datetime.combine(self.day,dt.time(22),b.COLOMBO))
+
+    def test_existing_scheduled_post_is_idempotent(self):
+        digest="#GClip0123456789abcdef"
+        post={"text":f"{b.marker(self.day,1)} {b.release_marker(self.day,1)} {digest}",
+              "status":"scheduled","dueAt":b.scheduled_due(self.day,1).isoformat()}
+        self.assertTrue(b.enqueue_existing([post],self.day,1,digest))
+        with self.assertRaises(SystemExit):
+            b.enqueue_existing([post,dict(post)],self.day,1,digest)
+
+    def test_legacy_sent_slot_is_never_reuploaded(self):
+        post={"text":b.marker(self.day,1),"status":"sent",
+              "dueAt":(b.scheduled_due(self.day,1)-dt.timedelta(days=1)).isoformat()}
+        self.assertTrue(b.enqueue_existing([post],self.day,1))
+
+    def test_hash_used_in_another_slot_fails_closed(self):
+        digest="#GClip0123456789abcdef"
+        post={"text":f"{b.release_marker(self.day,2)} {digest}",
+              "status":"scheduled","dueAt":b.scheduled_due(self.day,2).isoformat()}
+        with self.assertRaises(SystemExit):
+            b.enqueue_existing([post],self.day,1,digest)
+
+    def test_failed_existing_post_requires_review(self):
+        post={"text":b.release_marker(self.day,1),"status":"error",
+              "dueAt":b.scheduled_due(self.day,1).isoformat()}
+        with self.assertRaises(SystemExit):
+            b.enqueue_existing([post],self.day,1)
+
 class TestTimedRelease(unittest.TestCase):
     day = dt.date(2099,1,1)
     def test_window(self):
