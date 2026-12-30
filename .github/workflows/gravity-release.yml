@@ -1,4 +1,6 @@
 name: Gravity Clash TikTok Schedule Audit
+# Buffer owns the 12:00, 18:00 and 22:00 Colombo publishing queue.
+# This legacy slot workflow only checks the queue; it never publishes directly.
 on:
   push:
     branches: [main]
