@@ -202,10 +202,23 @@ def enqueue_existing(posts, day, slot, digest=None):
     """Idempotency guard for a Buffer post scheduled for today's slot."""
     tag = release_marker(day, slot)
     legacy = marker(day, slot)
+    expected = scheduled_due(day, slot)
     matching = [p for p in posts if tag in tags(p.get("text")) or
                 legacy in tags(p.get("text")) or
                 (digest and digest in tags(p.get("text")))]
     if not matching:
+        # A legacy/unmarked post already occupying this exact TikTok slot is
+        # never overwritten or duplicated; Buffer remains the source of truth.
+        occupied = [p for p in posts if parse_time(p.get("dueAt")) == expected]
+        if len(occupied) > 1:
+            raise SystemExit("Multiple Buffer posts already occupy this slot: " + tag)
+        if occupied:
+            post = occupied[0]
+            if post.get("status") not in ("scheduled", "sent", "sending"):
+                raise SystemExit("Existing slot post requires review: " + tag + " status=" + str(post.get("status")))
+            print("Slot already occupied by existing Buffer post; no duplicate:", tag,
+                  post.get("status"), post.get("dueAt"), flush=True)
+            return True
         return False
     if len(matching) != 1:
         raise SystemExit("Duplicate scheduled clip/slot detected. No new post: " + tag)
@@ -216,7 +229,6 @@ def enqueue_existing(posts, day, slot, digest=None):
     status = post.get("status")
     if status not in ("scheduled", "sent", "sending"):
         raise SystemExit("Existing Buffer post requires review: " + tag + " status=" + str(status))
-    expected = scheduled_due(day, slot)
     due = parse_time(post.get("dueAt"))
     if tag in post_tags and due != expected:
         raise SystemExit("Existing scheduled post has a different time: " + tag)
