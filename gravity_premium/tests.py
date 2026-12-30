@@ -2,6 +2,11 @@ from games import *
 import time
 for mode in range(len(modes)):
  t=time.time()
+ if modes[mode] in ('supercar_gp','coastal_gt'):
+  from cars import validate
+  assert validate(modes[mode])
+  print(mode,modes[mode],'renderer validation',time.time()-t,flush=True)
+  continue
  if modes[mode]=='beatbounce':
   from beatbounce import validate_seed
   for seed in range(10): assert validate_seed(seed)
