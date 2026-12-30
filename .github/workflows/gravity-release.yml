@@ -1,21 +1,9 @@
-name: Gravity Clash Timed TikTok Release
+name: Gravity Clash TikTok Schedule Audit
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/gravity-release.yml']
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Attempt a release only inside the selected Colombo slot, after duplicate checks. Off = read-only audit.'
-        type: boolean
-        required: true
-        default: false
-      slot:
-        description: 'Daily video slot to audit or release'
-        type: choice
-        options: ['1', '2', '3']
-        required: true
-        default: '1'
   schedule:
     - cron: '30 6 * * *'
     - cron: '50 6 * * *'
@@ -33,69 +21,18 @@ concurrency:
   group: gravity-buffer-delivery
   cancel-in-progress: false
 jobs:
-  release:
+  audit:
     if: github.ref == 'refs/heads/main' && vars.GRAVITY_PAUSE != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Determine due slot and generation date
-        id: clock
-        env:
-          CRON: ${{ github.event.schedule }}
-          EVENT_NAME: ${{ github.event_name }}
-          MANUAL_SLOT: ${{ inputs.slot }}
-          TZ: Asia/Colombo
-        run: |
-          if [ "$EVENT_NAME" = workflow_dispatch ]; then
-            slot="$MANUAL_SLOT"
-            [[ "$slot" =~ ^[123]$ ]]
-          elif [ "$EVENT_NAME" = schedule ]; then
-            case "$CRON" in
-              '30 6 * * *'|'50 6 * * *'|'20 7 * * *') slot=1 ;;
-              '30 12 * * *'|'50 12 * * *'|'20 13 * * *') slot=2 ;;
-              '30 16 * * *'|'50 16 * * *'|'20 17 * * *') slot=3 ;;
-              *) exit 1 ;;
-            esac
-          else
-            slot=1
-          fi
-          echo "slot=$slot" >> "$GITHUB_OUTPUT"
-          echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
-          echo "batch=$(date -d yesterday +%F)" >> "$GITHUB_OUTPUT"
-      - name: Check current slot without posting
-        id: check
+      - name: Test Buffer scheduling and duplicate protection
+        run: python3 -m unittest discover -s gravity_delivery -p 'test_*.py'
+      - name: Audit TikTok channel and scheduled queue (read only)
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          PUBLISH_REQUESTED: ${{ github.event_name == 'schedule' || inputs.publish == true }}
-          BATCH_DAY: ${{ steps.clock.outputs.day }}
-          RELEASE_SLOT: ${{ steps.clock.outputs.slot }}
-        run: |
-          if [ "$PUBLISH_REQUESTED" = true ]; then export DELIVERY=release-check; else export DELIVERY=audit; fi
-          python3 -I gravity_delivery/buffer_publish.py
-      - name: Find rendered batch
-        if: steps.check.outputs.needed == 'true'
-        id: batch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BATCH: ${{ steps.clock.outputs.batch }}
-        run: |
-          bash gravity_delivery/find_batch.sh "$BATCH"
-          grep -q '^run=[0-9]' "$GITHUB_OUTPUT" || { echo "Daily batch unavailable"; exit 1; }
-      - uses: actions/download-artifact@v4
-        if: steps.check.outputs.needed == 'true'
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.batch.outputs.run }}
-          name: ${{ steps.batch.outputs.artifact }}
-          path: videos
-      - name: Send only the currently due clip
-        if: steps.check.outputs.needed == 'true'
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          DELIVERY: release
-          BATCH_DAY: ${{ steps.clock.outputs.day }}
-          RELEASE_SLOT: ${{ steps.clock.outputs.slot }}
+          DELIVERY: audit
         run: python3 -I gravity_delivery/buffer_publish.py
