@@ -72,6 +72,11 @@ class TestDailyEnqueue(unittest.TestCase):
               "dueAt":(dt.datetime.now(b.UTC)-dt.timedelta(days=1)).isoformat()}
         self.assertTrue(b.enqueue_existing([post],self.day,1))
 
+    def test_unmarked_post_already_occupying_slot_is_not_duplicated(self):
+        post={"text":"Existing scheduled TikTok post","status":"scheduled",
+              "dueAt":b.scheduled_due(self.day,1).isoformat()}
+        self.assertTrue(b.enqueue_existing([post],self.day,1))
+
     def test_hash_used_in_another_slot_fails_closed(self):
         digest="#GClip0123456789abcdef"
         post={"text":f"{b.release_marker(self.day,2)} {digest}",
