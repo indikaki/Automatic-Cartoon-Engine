@@ -5,6 +5,9 @@ from episodes import episode
 from plan import plan
 
 def build(index):
+    if 1 <= index <= 5:
+        from real_stories_v5 import build_real
+        return plan(build_real(index))
     story=episode(index)
     scenes=[]
     for i,s in enumerate(story["scenes"]):
